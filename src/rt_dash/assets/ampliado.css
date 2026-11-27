@@ -1,0 +1,259 @@
+/* Modo ampliado (baixa visão) e painel de acessibilidade. Carregado pelos dois apps (/ e /telas/); ver ampliado.js.
+   Só age com body.modo-ampliado (ou body.rt-menos-movimento), exceto o botão e o painel. */
+
+/* ---------- botão de acessibilidade (linha da marca) e painel */
+.rt-amp-botao { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 2px solid #7ABBB1; background: transparent;
+  color: #fff; display: grid; place-items: center; padding: 0; cursor: pointer; }
+.rt-amp-botao:hover { background: rgba(255,255,255,.12); }
+.rt-amp-botao.ativo { background: #FFD24D; border-color: #FFD24D; color: #00271D; }
+.rt-amp-icone { width: 20px; height: 20px; display: block; background: currentColor;
+  -webkit-mask: url("icones/acessibilidade.svg") center / contain no-repeat; mask: url("icones/acessibilidade.svg") center / contain no-repeat; }
+.rt-amp-botao:focus-visible { outline: 3px solid #E0A100; outline-offset: 2px; }
+.rt-amp-painel { position: fixed; z-index: 2000; width: 300px; max-width: calc(100vw - 16px); background: #fff;
+  color: #2B2B2B; border: 1px solid #C9D6D2; border-radius: 10px; box-shadow: 0 10px 28px rgba(0,40,30,.22);
+  padding: 12px; display: flex; flex-direction: column; gap: 4px; font-family: Inter, "Segoe UI", Roboto, Arial, sans-serif;
+  font-size: 15px; line-height: 1.35; }
+.rt-amp-painel[hidden] { display: none; }
+.rt-amp-tit { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #3F4A48;
+  padding: 0 4px 4px; }
+.rt-amp-op { display: flex; align-items: flex-start; gap: 10px; padding: 8px; border-radius: 8px; cursor: pointer;
+  min-height: 44px; margin: 0; }
+.rt-amp-op:hover { background: #EEF3F2; }
+.rt-amp-op input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: #004231; flex: none; cursor: pointer; }
+.rt-amp-op b { display: block; font-weight: 600; }
+.rt-amp-op small { display: block; font-size: 13px; color: #3F4A48; }
+.rt-amp-fechar { align-self: flex-end; border: 1px solid #C9D6D2; background: #fff; border-radius: 6px; padding: 6px 14px;
+  min-height: 36px; cursor: pointer; font: inherit; }
+.rt-amp-painel :focus-visible { outline: 3px solid #E0A100; outline-offset: 2px; }
+.rt-amp-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+body.modo-ampliado .rt-amp-painel { font-size: 18px; width: 340px; }
+body.modo-ampliado .rt-amp-op small { font-size: 15px; }
+
+/* ---------- menos movimento */
+body.rt-menos-movimento *, body.rt-menos-movimento *::before, body.rt-menos-movimento *::after {
+  animation-duration: 0s !important; animation-iteration-count: 1 !important; transition: none !important;
+  scroll-behavior: auto !important; }
+
+/* ---------- comum aos dois apps com o modo ligado */
+body.modo-ampliado { line-height: 1.5; }
+body.modo-ampliado :focus-visible { outline: 4px solid #E0A100 !important; outline-offset: 2px; box-shadow: 0 0 0 8px #FFF4CC; }
+body.modo-ampliado .rt-amp-botao { width: 44px; height: 44px; }
+body.modo-ampliado .rt-amp-botao .rt-amp-icone { width: 26px; height: 26px; }
+
+/* ---------- telas de indicadores (/telas/): um gráfico por vez, sem rolagem em 1366 × 768 */
+.t-amp-nav, .t-amp-abas { display: none; }
+body.modo-ampliado .t-app { --t-menu-w: 232px; --t-sub-w: 0px; --t-txt2: #3F4A48; }
+body.modo-ampliado .t-app.recolhido { --t-menu-w: 76px; }
+body.modo-ampliado .t-sub { visibility: hidden; padding: 0; border: 0; overflow: hidden; }
+body.modo-ampliado .t-menu { gap: 2px; }
+body.modo-ampliado .t-marca { padding-bottom: 6px; }
+body.modo-ampliado .t-marca small { display: none; }
+body.modo-ampliado .t-topico { min-height: 40px; padding: 4px 8px; }
+body.modo-ampliado .t-topico .t-icone { width: 24px; height: 24px; }
+body.modo-ampliado .t-fluxos { gap: 0; }
+body.modo-ampliado .t-fluxo input { width: 18px; height: 18px; }
+.t-marca .rt-amp-botao { margin-left: auto; }
+.t-app.recolhido .t-marca { flex-direction: column; }
+.t-app.recolhido .t-marca .rt-amp-botao { margin-left: 0; }
+
+body.modo-ampliado .t-tela, body.modo-ampliado .t-tela.especial, body.modo-ampliado .t-tela.expandida {
+  display: flex; flex-direction: column; gap: 8px; }
+body.modo-ampliado .t-tela > #t-principal, body.modo-ampliado .t-tela > #t-menores,
+body.modo-ampliado .t-tela > #t-especial { flex: 1 1 0; min-height: 0; }
+body.modo-ampliado .t-cab { flex-wrap: wrap; align-items: flex-end; gap: 6px 16px; }
+body.modo-ampliado .t-tit { flex: 1 1 420px; }
+body.modo-ampliado .t-pergunta { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+body.modo-ampliado .t-meses { max-width: none; flex: 1 1 auto; justify-content: flex-start; }
+body.modo-ampliado .t-periodo { text-align: left; }
+body.modo-ampliado .t-meses button, body.modo-ampliado .t-mes-vazio { padding: 6px 8px; min-height: 36px; }
+body.modo-ampliado .t-dropdown { width: 320px; }
+body.modo-ampliado .t-dropdown.t-dropdown-fluxo { width: 210px; }
+body.modo-ampliado .t-amp-nav { display: flex; align-items: center; gap: 8px; flex: none; }
+body.modo-ampliado .t-amp-nav:empty { display: none; }
+body.modo-ampliado .t-amp-nav label { font-size: 15px; color: #3F4A48; font-weight: 600; }
+body.modo-ampliado .t-amp-nav select { min-height: 44px; max-width: 360px; font-size: 18px; border: 1px solid #C9D6D2;
+  border-radius: 8px; padding: 0 10px; background: #fff; color: #2B2B2B; }
+
+body.modo-ampliado .t-amp-abas { display: flex; flex-wrap: wrap; gap: 6px; flex: none; }
+body.modo-ampliado .t-amp-abas[hidden] { display: none; }
+.rt-amp-aba { min-height: 44px; border: 2px solid #C9D6D2; border-radius: 999px; background: #fff; color: #2B2B2B;
+  padding: 0 16px; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; max-width: 360px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap; }
+.rt-amp-aba:hover { border-color: #004231; }
+.rt-amp-aba[aria-selected="true"] { background: #004231; border-color: #004231; color: #fff; }
+
+/* Indicador (peça 0): gráfico grande com a leitura numa faixa embaixo. */
+body.modo-ampliado .t-principal { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+body.modo-ampliado .t-principal > .t-cartao { border-radius: 8px 8px 0 0; }
+body.modo-ampliado .t-leitura { border-radius: 0 0 8px 8px; flex-direction: row; flex-wrap: wrap; align-items: center;
+  gap: 4px 22px; padding: 10px 18px; max-height: 150px; }
+body.modo-ampliado .t-estado { align-self: center; }
+body.modo-ampliado .t-lfrase { margin: 0; flex: 1 1 360px; max-width: 70ch; }
+body.modo-ampliado .t-lacao { margin-top: 0; }
+body.modo-ampliado .t-lnum { font-size: 52px; }
+/* Peças 1–3: um gráfico menor por vez, na área toda. */
+body.modo-ampliado .t-menores { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+body.modo-ampliado[data-amp-peca="0"] #t-menores { display: none !important; }
+body.modo-ampliado[data-amp-peca="1"] #t-principal, body.modo-ampliado[data-amp-peca="2"] #t-principal,
+body.modo-ampliado[data-amp-peca="3"] #t-principal { display: none !important; }
+body.modo-ampliado[data-amp-peca="1"] #t-card-m1, body.modo-ampliado[data-amp-peca="1"] #t-card-m2,
+body.modo-ampliado[data-amp-peca="2"] #t-card-m0, body.modo-ampliado[data-amp-peca="2"] #t-card-m2,
+body.modo-ampliado[data-amp-peca="3"] #t-card-m0, body.modo-ampliado[data-amp-peca="3"] #t-card-m1 { display: none; }
+body.modo-ampliado .t-menores .t-altnome { display: inline; }
+body.modo-ampliado #t-exp { display: none; }
+body.modo-ampliado .t-cartao-cab { min-height: 44px; padding: 6px 12px 0; gap: 8px; }
+body.modo-ampliado .t-ic, body.modo-ampliado .t-info { width: 44px; height: 44px; }
+body.modo-ampliado .t-ic .t-icone, body.modo-ampliado .t-info .t-icone { width: 24px; height: 24px; }
+body.modo-ampliado .t-dica { top: 50px; line-height: 1.5; }
+body.modo-ampliado .t-especial { grid-template-columns: repeat(auto-fit, minmax(440px, 1fr)); }
+body.modo-ampliado .t-tabela td, body.modo-ampliado .t-tabela th { padding: 8px 10px; }
+
+/* ---------- painel clássico (/): o conteúdo cresce; o menu lateral fica como está para continuar cabendo */
+body.modo-ampliado .area-conteudo { font-size: 18px; }
+body.modo-ampliado .area-conteudo .minigrafico, body.modo-ampliado .area-conteudo .sparkline { display: none; }
+
+/* ---------- tamanhos de texto: os de telas.css e style.css × 1,4, nunca abaixo de 15 px.
+   Gerado a partir daqueles arquivos em 27/11/2026; regra nova lá com font-size em px → acrescente aqui. */
+/* telas.css */
+body.modo-ampliado { font-size: 18px; }
+body.modo-ampliado .t-marca { font-size: 20px; }
+body.modo-ampliado .t-marca small { font-size: 15px; }
+body.modo-ampliado .t-topico { font-size: 18px; }
+body.modo-ampliado .t-qtd { font-size: 15px; }
+body.modo-ampliado .t-legenda { font-size: 15px; }
+body.modo-ampliado .t-fluxos { font-size: 16px; }
+body.modo-ampliado .t-sub h2 { font-size: 21px; }
+body.modo-ampliado .t-desc { font-size: 16px; }
+body.modo-ampliado .t-nome { font-size: 18px; }
+body.modo-ampliado .t-val { font-size: 16px; }
+body.modo-ampliado .t-nota { font-size: 15px; }
+body.modo-ampliado .t-migalha { font-size: 15px; }
+body.modo-ampliado .t-cab h1 { font-size: 25px; }
+body.modo-ampliado .t-pergunta { font-size: 17px; }
+body.modo-ampliado .t-periodo { font-size: 15px; }
+body.modo-ampliado .t-meses button, body.modo-ampliado .t-mes-vazio { font-size: 16px; }
+body.modo-ampliado .t-dropdown { font-size: 17px; }
+body.modo-ampliado .t-cartao-cab h3 { font-size: 18px; }
+body.modo-ampliado .t-altnome { font-size: 15px; }
+body.modo-ampliado .t-dica { font-size: 16px; }
+body.modo-ampliado .t-lrot { font-size: 15px; }
+body.modo-ampliado .t-lnum small { font-size: 21px; }
+body.modo-ampliado .t-lmeta { font-size: 17px; }
+body.modo-ampliado .t-estado { font-size: 15px; }
+body.modo-ampliado .t-lfrase { font-size: 17px; }
+body.modo-ampliado .t-lacao { font-size: 16px; }
+body.modo-ampliado .t-texto h3 { font-size: 20px; }
+body.modo-ampliado .t-tabela { font-size: 17px; }
+/* style.css (só a área de conteúdo) */
+body.modo-ampliado .area-conteudo .filtro-rotulo { font-size: 15px; }
+body.modo-ampliado .area-conteudo .filtro-ate { font-size: 18px; }
+body.modo-ampliado .area-conteudo .dd-filtro { font-size: 20px; }
+body.modo-ampliado .area-conteudo .contador { font-size: 15px; }
+body.modo-ampliado .area-conteudo .segmento { font-size: 18px; }
+body.modo-ampliado .area-conteudo .faixa-ativos { font-size: 18px; }
+body.modo-ampliado .area-conteudo .tag-remover { font-size: 17px; }
+body.modo-ampliado .area-conteudo .link-limpar { font-size: 18px; }
+body.modo-ampliado .area-conteudo .chip { font-size: 18px; }
+body.modo-ampliado .area-conteudo .cartao-titulo { font-size: 21px; }
+body.modo-ampliado .area-conteudo .cartao-sub { font-size: 17px; }
+body.modo-ampliado .area-conteudo .kpi-titulo { font-size: 17px; }
+body.modo-ampliado .area-conteudo .kpi-valor { font-size: 34px; }
+body.modo-ampliado .area-conteudo .kpi-nota { font-size: 17px; }
+body.modo-ampliado .area-conteudo .nota { font-size: 17px; }
+body.modo-ampliado .area-conteudo .selecao-atual { font-size: 18px; }
+body.modo-ampliado .area-conteudo .etapa { font-size: 18px; }
+body.modo-ampliado .area-conteudo .cabecalho-paciente h2 { font-size: 28px; }
+body.modo-ampliado .area-conteudo .slide-titulo { font-size: 31px; }
+body.modo-ampliado .area-conteudo .rodape { font-size: 17px; }
+body.modo-ampliado .area-conteudo .secao-titulo { font-size: 24px; }
+body.modo-ampliado .area-conteudo .secao-nota { font-size: 17px; }
+body.modo-ampliado .area-conteudo .grafico-alt { font-size: 17px; }
+body.modo-ampliado .area-conteudo .grafico-detalhes { font-size: 17px; }
+body.modo-ampliado .area-conteudo .tabela-dados, body.modo-ampliado .area-conteudo .tabela-ficha, body.modo-ampliado .area-conteudo .tabela-scorecard { font-size: 17px; }
+body.modo-ampliado .area-conteudo .tabela-scorecard { font-size: 20px; }
+body.modo-ampliado .area-conteudo .tabela-scorecard .sc-valor { font-size: 28px; }
+body.modo-ampliado .area-conteudo .status { font-size: 18px; }
+body.modo-ampliado .area-conteudo .pergunta-aba { font-size: 20px; }
+body.modo-ampliado .area-conteudo .vg-proposito p { font-size: 21px; }
+body.modo-ampliado .area-conteudo .vg-frase { font-size: 22px; }
+body.modo-ampliado .area-conteudo .kpi-meta .kpi-valor { font-size: 42px; }
+body.modo-ampliado .area-conteudo .link-aba { font-size: 18px; }
+body.modo-ampliado .area-conteudo .mapa-aba p { font-size: 20px; }
+body.modo-ampliado .area-conteudo .lista-definicoes dd { font-size: 20px; }
+body.modo-ampliado .area-conteudo .grafico-variante { font-size: 18px; }
+body.modo-ampliado .area-conteudo .ajuda-tooltip .tooltip-inner { font-size: 18px; }
+body.modo-ampliado .area-conteudo .cartao-expandido .cartao-titulo { font-size: 28px; }
+body.modo-ampliado .area-conteudo .cartao-expandido .cartao-sub { font-size: 20px; }
+body.modo-ampliado .area-conteudo .roteiro-etapa h3 { font-size: 19px; }
+body.modo-ampliado .area-conteudo .roteiro-detalhe { font-size: 15px; }
+body.modo-ampliado .area-conteudo .roteiro-pergunta { font-size: 17px; }
+body.modo-ampliado .area-conteudo .pergunta-num { font-size: 17px; }
+body.modo-ampliado .area-conteudo .roteiro-pergunta .pergunta-num { font-size: 15px; }
+body.modo-ampliado .area-conteudo .roteiro-aba { font-size: 15px; }
+body.modo-ampliado .area-conteudo .roteiro-tambem { font-size: 16px; }
+body.modo-ampliado .area-conteudo .grade-transversais .cartao-titulo { font-size: 19px; }
+body.modo-ampliado .area-conteudo .grade-transversais .mapa-aba p { font-size: 18px; }
+body.modo-ampliado .area-conteudo .grade-transversais .link-aba { font-size: 18px; }
+body.modo-ampliado .area-conteudo .visao-geral .secao-titulo { font-size: 22px; }
+body.modo-ampliado .area-conteudo .visao-geral .pergunta-aba { font-size: 18px; }
+body.modo-ampliado .area-conteudo .sobre-objetivo { font-size: 22px; }
+body.modo-ampliado .area-conteudo .fato-rotulo { font-size: 15px; }
+body.modo-ampliado .area-conteudo .fato-valor { font-size: 20px; }
+body.modo-ampliado .area-conteudo .sobre-pares { font-size: 20px; }
+body.modo-ampliado .area-conteudo .sobre-lista { font-size: 20px; }
+body.modo-ampliado .area-conteudo .situacao { font-size: 17px; }
+body.modo-ampliado .area-conteudo .q-icone { font-size: 17px; }
+body.modo-ampliado .area-conteudo .a11y-icone { font-size: 24px; }
+body.modo-ampliado .area-conteudo .sobre-refs { font-size: 20px; }
+body.modo-ampliado .area-conteudo .nav-item { font-size: 19px; }
+body.modo-ampliado .area-conteudo .filtros-aviso { font-size: 16px; }
+body.modo-ampliado .area-conteudo .lista-resumo { font-size: 18px; }
+body.modo-ampliado .area-conteudo .titulo-aba { font-size: 28px; }
+body.modo-ampliado .area-conteudo .topo-selecao { font-size: 18px; }
+body.modo-ampliado .area-conteudo .dd-visao { font-size: 18px; }
+body.modo-ampliado .area-conteudo .titulo-visao { font-size: 15px; }
+body.modo-ampliado .area-conteudo #conteudo > .pergunta-aba { font-size: 18px; }
+body.modo-ampliado .area-conteudo .bloco-secao .secao-titulo { font-size: 22px; }
+body.modo-ampliado .area-conteudo .bloco-secao .secao-nota { font-size: 18px; }
+body.modo-ampliado .area-conteudo .bloco-titulo { font-size: 20px; }
+body.modo-ampliado .area-conteudo .bloco-subtitulo { font-size: 19px; }
+body.modo-ampliado .area-conteudo .bloco-nota { font-size: 17px; }
+body.modo-ampliado .area-conteudo .ci-titulo { font-size: 17px; }
+body.modo-ampliado .area-conteudo .ci-valor { font-size: 34px; }
+body.modo-ampliado .area-conteudo .ci-status { font-size: 17px; }
+body.modo-ampliado .area-conteudo .ci-meta { font-size: 16px; }
+body.modo-ampliado .area-conteudo .cadeia-nome { font-size: 21px; }
+body.modo-ampliado .area-conteudo .cadeia-detalhe { font-size: 16px; }
+body.modo-ampliado .area-conteudo .cadeia-sinal { font-size: 16px; }
+body.modo-ampliado .area-conteudo .cadeia-item { font-size: 18px; }
+body.modo-ampliado .area-conteudo .cadeia-item .status { font-size: 16px; }
+body.modo-ampliado .area-conteudo .cadeia-nota { font-size: 18px; }
+body.modo-ampliado .area-conteudo .desvio-cab { font-size: 18px; }
+body.modo-ampliado .area-conteudo .desvio-cab .status { font-size: 17px; }
+body.modo-ampliado .area-conteudo .desvio-valor { font-size: 18px; }
+body.modo-ampliado .area-conteudo .desvio .link-aba { font-size: 18px; }
+body.modo-ampliado .area-conteudo .inv-rotulo { font-size: 15px; }
+body.modo-ampliado .area-conteudo .inv-nome { font-size: 22px; }
+body.modo-ampliado .area-conteudo .inv-valor { font-size: 19px; }
+body.modo-ampliado .area-conteudo .inv-texto { font-size: 18px; }
+body.modo-ampliado .area-conteudo .faixa-investigacao .nota { font-size: 17px; }
+body.modo-ampliado .area-conteudo .espinha-osso { font-size: 18px; }
+body.modo-ampliado .area-conteudo .espinha-cat { font-size: 17px; }
+body.modo-ampliado .area-conteudo .form-rotulo { font-size: 15px; }
+body.modo-ampliado .area-conteudo .plano-form .form-control { font-size: 18px; }
+body.modo-ampliado .area-conteudo .plano-msg { font-size: 18px; }
+body.modo-ampliado .area-conteudo .rito-passo { font-size: 18px; }
+body.modo-ampliado .area-conteudo .rito-fase { font-size: 15px; }
+body.modo-ampliado .area-conteudo .tabela-fichas { font-size: 18px; }
+body.modo-ampliado .area-conteudo .tabela-fichas caption { font-size: 17px; }
+body.modo-ampliado .area-conteudo .nivel { font-size: 15px; }
+body.modo-ampliado .area-conteudo .ci-status .status, body.modo-ampliado .area-conteudo .cadeia-sinal .status, body.modo-ampliado .area-conteudo .cadeia-item .status, body.modo-ampliado .area-conteudo .desvio-cab .status { font-size: 16px; }
+body.modo-ampliado .area-conteudo .contraste-icone { font-size: 21px; }
+body.menu-recolhido .menu-topo { flex-wrap: wrap; row-gap: 6px; }
+
+/* Telas acrescentadas depois (Perguntas, Dados brutos) e menu com 8 tópicos */
+body.modo-ampliado .t-topico { min-height: 34px; padding: 2px 8px; }
+body.modo-ampliado .t-fluxos { line-height: 1.3; }
+body.modo-ampliado .t-dados-nota { font-size: 16px; }
+body.modo-ampliado .t-especial { overflow: auto; }
+body.modo-ampliado [class^="tp-"], body.modo-ampliado [class*=" tp-"] { font-size: max(15px, 1em); }

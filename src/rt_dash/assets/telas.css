@@ -36,6 +36,7 @@ a { color: inherit; }
 .icone-nav_processos { --icone: url("icones/nav_processos.svg"); }
 .icone-nav_jornada { --icone: url("icones/nav_jornada.svg"); }
 .icone-nav_sobre { --icone: url("icones/nav_sobre.svg"); }
+.icone-nav_dados { --icone: url("icones/nav_dados.svg"); }
 
 /* ---------- menu de tópicos */
 .t-menu { background: var(--t-menu); color: var(--t-menu-txt); display: flex; flex-direction: column; gap: 2px;
@@ -108,7 +109,8 @@ a { color: inherit; }
 .t-meses button[aria-pressed="true"] { background: var(--t-cartao); color: var(--t-verde); font-weight: 700;
   box-shadow: 0 1px 2px rgba(0,0,0,.08); }
 .t-ciclo { display: flex; align-items: center; gap: 8px; flex: none; }
-.t-dropdown { width: 330px; font-size: 12px; }
+.t-dropdown { width: 260px; font-size: 12px; }
+.t-dropdown.t-dropdown-fluxo { width: 168px; } /* filtro de fluxo antes do seletor de ciclo (Jornada) */
 
 .t-cartao { background: var(--t-cartao); border: 1px solid var(--t-borda); border-radius: 8px; display: flex;
   flex-direction: column; min-height: 0; min-width: 0; position: relative; }
@@ -178,7 +180,8 @@ a { color: inherit; }
   .t-leitura { border-radius: 0 0 8px 8px; }
   .t-menores { grid-template-columns: 1fr; }
   .t-menores > .t-cartao { height: 260px; }
-  .t-dropdown { width: 100%; }
+  .t-ciclo { flex-wrap: wrap; width: 100%; }
+  .t-dropdown, .t-dropdown.t-dropdown-fluxo { width: 100%; }
 }
 /* Carregando (telas.js): mesma forma da tela, gráficos trocados por um indicador até a tela nova chegar. */
 .t-grafico, .t-leitura > *, .t-especial > * { transition: opacity .15s ease-out; }
@@ -216,3 +219,14 @@ a { color: inherit; }
 .t-aviso-servidor { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center;
   background: rgba(0,56,42,.82); color: #fff; font-size: 18px; text-align: center; padding: 24px; }
 .t-aviso-servidor[hidden] { display: none; }
+
+/* Tópico "Dados": planilhas do Aria em grade paginada (app/telas/dados.py). A página da grade se ajusta à altura. */
+.t-dados { padding: 8px 10px 10px; gap: 8px; min-height: 0; }
+.t-dados-cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; font-size: 12px; }
+.t-dados-chip { background: var(--t-sub); border: 1px solid var(--t-sub-borda); border-radius: 12px; padding: 2px 10px;
+  color: var(--t-txt); white-space: nowrap; }
+.t-dados-chip b { color: var(--t-verde); }
+.t-dados-nota { color: var(--t-txt2); font-size: 11.5px; flex: 1 1 380px; min-width: 0; }
+.t-dados-grade { flex: 1 1 auto; min-height: 0; --ag-font-size: 12px; --ag-font-family: inherit;
+  --ag-header-background-color: #E8F0EE; --ag-header-text-color: var(--t-verde); --ag-active-color: #006E77; }
+.t-dados-grade .t-col-derivada .ag-header-cell-text { font-style: italic; font-weight: 500; }

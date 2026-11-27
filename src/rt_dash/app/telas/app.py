@@ -20,7 +20,10 @@ from dash import ctx as dash_ctx
 from flask import Flask
 
 from rt_dash.app.carga import CacheSaidas, PreCarga, chave_de
+from rt_dash.app.components import botao_acessibilidade
+from rt_dash.app.telas import dados as dados_tela
 from rt_dash.app.telas import estrutura as es
+from rt_dash.app.telas import perguntas as perguntas_tela
 from rt_dash.config import Settings
 from rt_dash.data import Dataset, Filtros
 from rt_dash.domain.activities import FLUXOS_FILTRO
@@ -33,6 +36,7 @@ from rt_dash.viz import theme
 PREFIXO = "/telas/"
 PECAS = ("p", "m0", "m1", "m2")
 GRAFICO_CFG = {"displayModeBar": False, "responsive": True}
+TODOS = "todos"  # valor do filtro de fluxo da Jornada que mostra todos os ciclos
 ICONE_STATUS = {"ok": "✓", "atencao": "!", "fora": "✕", "sem_meta": "–", "neutro": ""}
 
 INDEX = """<!DOCTYPE html>
@@ -111,7 +115,7 @@ def _cartao(k: str, principal: bool = False) -> html.Section:
     )
 
 
-def _layout() -> html.Div:
+def _layout(opcoes_fluxo: list[dict] | None = None) -> html.Div:
     return html.Div(
         id="t-app",
         className="t-app",
@@ -131,6 +135,7 @@ def _layout() -> html.Div:
                         children=[
                             html.Img(src="/assets/ghc_icone.png", alt="GHC", className="t-logo"),
                             html.Span(["Radioterapia", html.Small("Painel de indicadores")], className="t-rotulo"),
+                            botao_acessibilidade(),
                         ],
                     ),
                     html.Div(id="t-topicos", className="t-topicos"),
@@ -210,6 +215,8 @@ def _layout() -> html.Div:
                                     html.Div(id="t-pergunta", className="t-pergunta"),
                                 ],
                             ),
+                            # Modo ampliado: lista "Tela" no lugar do submenu (preenchida por assets/ampliado.js).
+                            html.Div(id="t-amp-nav", className="t-amp-nav"),
                             html.Div(
                                 id="t-meses", className="t-meses", role="group", **{"aria-label": "Mês em destaque"}
                             ),
@@ -217,13 +224,37 @@ def _layout() -> html.Div:
                                 id="t-ciclo-wrap",
                                 className="t-ciclo",
                                 children=[
+                                    # Filtro do seletor: escolher o tipo de fluxo e só depois o paciente/ciclo.
+                                    html.Label("Fluxo", htmlFor="t-ciclo-fluxo", className="t-migalha"),
+                                    dcc.Dropdown(
+                                        id="t-ciclo-fluxo",
+                                        options=opcoes_fluxo or [{"label": "Todos", "value": TODOS}],
+                                        value=TODOS,
+                                        clearable=False,
+                                        searchable=False,
+                                        persistence=True,
+                                        persistence_type="session",
+                                        className="t-dropdown t-dropdown-fluxo",
+                                    ),
                                     html.Label("Ciclo", htmlFor="t-ciclo-sel", className="t-migalha"),
                                     dcc.Dropdown(
-                                        id="t-ciclo-sel", clearable=False, searchable=True, className="t-dropdown"
+                                        id="t-ciclo-sel",
+                                        clearable=False,
+                                        searchable=True,
+                                        placeholder="Nenhum ciclo neste fluxo",
+                                        className="t-dropdown",
                                     ),
                                 ],
                             ),
                         ],
+                    ),
+                    # Modo ampliado: abas Indicador / gráficos menores, um por vez (assets/ampliado.js).
+                    html.Div(
+                        id="t-amp-abas",
+                        className="t-amp-abas",
+                        role="tablist",
+                        hidden=True,
+                        **{"aria-label": "Gráficos desta tela"},
                     ),
                     html.Div(
                         id="t-principal",
@@ -445,11 +476,10 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
         url_base_pathname=PREFIXO,
         title="Painel de indicadores · Radioterapia GHC",
         assets_folder=assets_folder,
-        assets_ignore=r"^(?!telas)",  # só telas.css / telas.js; o painel clássico ignora estes dois
+        assets_ignore=r"^(?!telas|ampliado)",  # só telas.* e ampliado.* (modo ampliado, comum aos dois apps)
         suppress_callback_exceptions=True,
     )
     app.index_string = INDEX
-    app.layout = _layout
     # Fim do aviso de carregamento que telas.js mostra ao clicar no menu: roda quando desenhar() entrega a tela.
     app.clientside_callback(
         "function () { if (window.rtTelas) window.rtTelas.pronto(); return window.dash_clientside.no_update; }",
@@ -465,13 +495,35 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
     def dados(fluxos: tuple[str, ...]) -> Dataset:
         return Filtros(tipos_fluxo=fluxos).aplicar(ds) if fluxos else ds
 
-    opcoes_ciclo = [
-        {
-            "label": f"{r.ciclo_id} · {r.tipo_fluxo or 'Sem tipo'} · {r.lead_time_dias:.1f} d".replace(".", ","),
-            "value": r.ciclo_id,
-        }
-        for r in mt.ciclos_para_escolha(ds).itertuples()
-    ]
+    @lru_cache(maxsize=64)
+    def opcoes_ciclo(fluxos: tuple[str, ...], fluxo: str | None) -> list[dict]:
+        """Opções do seletor de ciclo da Jornada: respeitam o filtro geral (`fluxos`) e o da própria tela."""
+        return [
+            {
+                "label": f"{r.ciclo_id} · {r.tipo_fluxo or 'Sem tipo'} · {r.lead_time_dias:.1f} d".replace(".", ","),
+                "value": r.ciclo_id,
+            }
+            for r in mt.ciclos_para_escolha(dados(fluxos), fluxo).itertuples()
+        ]
+
+    @lru_cache(maxsize=16)
+    def opcoes_fluxo(fluxos: tuple[str, ...]) -> list[dict]:
+        """Tipos de fluxo do filtro da Jornada, com a quantidade de ciclos de cada um."""
+        n = mt.fluxos_para_escolha(dados(fluxos))
+        ordem = [*FLUXOS_FILTRO, "Sem tipo"]
+        ops = [{"label": f"Todos ({int(n.sum())})", "value": TODOS}]
+        # Os 5 fluxos sempre aparecem (com 0 quando o filtro geral os exclui); "Sem tipo" só quando houver.
+        ops += [{"label": f"{f} ({int(n.get(f, 0))})", "value": f} for f in ordem if f != "Sem tipo" or n.get(f, 0)]
+        return ops
+
+    # Opções do filtro de fluxo já no layout: o rótulo do valor escolhido aparece mesmo antes da Jornada abrir.
+    app.layout = lambda: _layout(opcoes_fluxo(()))
+    tipo_do_ciclo = ds.ciclos.set_index("ciclo_id")["tipo_fluxo"].astype(object).fillna("Sem tipo").to_dict()
+
+    @lru_cache(maxsize=4)
+    def tabela_dados(tela: str) -> pd.DataFrame:
+        """Planilha do Aria em tabela (todas as linhas, sem os filtros do painel), montada uma vez."""
+        return dados_tela.FONTES[tela].tabela(ds)
 
     def tela_da_url(pathname: str | None) -> str:
         tid = (pathname or "").rstrip("/").split("/")[-1]
@@ -489,13 +541,23 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
         Output("t-ciclo", "data"),
         Output("t-meta", "data"),
         Output("t-url", "pathname"),
+        Output("t-ciclo-fluxo", "value"),
         Input({"type": "t-mesbtn", "mes": ALL}, "n_clicks"),
         *[Input(f"t-g-{k}", "clickData") for k in PECAS],
         Input("t-ciclo-sel", "value"),
         State("t-url", "pathname"),
+        State("t-ciclo-fluxo", "value"),
         prevent_initial_call=True,
     )
     def interagir(_botoes, *args):
+        saida = _interagir(_botoes, *args[:6])
+        ciclo, fluxo = saida[1], args[6]
+        # Clicar num ciclo em outra tela abre a Jornada: se o filtro de fluxo o esconderia, volta para "Todos".
+        if saida[3] is not no_update and fluxo not in (None, TODOS) and tipo_do_ciclo.get(ciclo) != fluxo:
+            return (*saida, TODOS)
+        return (*saida, no_update)
+
+    def _interagir(_botoes, *args):
         cliques, ciclo_sel, pathname = args[:4], args[4], args[5]
         gatilho = dash_ctx.triggered_id
         tela = tela_da_url(pathname)
@@ -550,6 +612,7 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
         Output("t-ciclo-wrap", "style"),
         Output("t-ciclo-sel", "options"),
         Output("t-ciclo-sel", "value"),
+        Output("t-ciclo-fluxo", "options"),
         Output("t-principal", "style"),
         Output("t-menores", "style"),
         Output("t-especial", "children"),
@@ -573,18 +636,22 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
         Input("t-meta", "data"),
         Input("t-alt", "data"),
         Input("t-fluxos", "value"),
+        Input("t-ciclo-fluxo", "value"),
     )
-    def desenhar(pathname, mes_iso, ciclo, meta_sel, alt, fluxos):
+    def desenhar(pathname, mes_iso, ciclo, meta_sel, alt, fluxos, fluxo_ciclo):
         """Desenha a tela aberta e, logo depois, pré-calcula em segundo plano as outras telas com o mesmo estado
         (primeiro as do mesmo tópico). Voltar a uma tela, ou abrir outra, devolve o resultado guardado."""
         tid = tela_da_url(pathname)
         estado = [mes_iso, ciclo, meta_sel, tuple(sorted(fluxos or []))]
+        fluxo_ciclo = None if fluxo_ciclo in (None, "", TODOS) else fluxo_ciclo
 
         def obter(t: str, alt_t: dict) -> list:
-            k = chave_de("tela", [t, alt_t, *estado])
+            # O filtro de fluxo da Jornada só muda as telas que usam o ciclo: as demais reaproveitam o guardado.
+            fc = fluxo_ciclo if es.TELAS[t].usa_ciclo else None
+            k = chave_de("tela", [t, alt_t, *estado, fc])
             saida = telas_prontas.obter(k)
             if saida is None:
-                saida = montar(t, mes_iso, ciclo, meta_sel, alt_t, estado[3])
+                saida = montar(t, mes_iso, ciclo, meta_sel, alt_t, estado[3], fc)
                 telas_prontas.guardar(k, saida)
             return saida
 
@@ -606,13 +673,15 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
             mapa[t_id] = [f"{es.topico_da_tela(t_id).nome} › {t.nome}", t.nome, t.pergunta, cards]
         return mapa
 
-    def montar(tid, mes_iso, ciclo, meta_sel, alt, chave):
+    def montar(tid, mes_iso, ciclo, meta_sel, alt, chave, fluxo_ciclo=None):
         tela, topico = es.TELAS[tid], es.topico_da_tela(tid)
         d = dados(chave)
         mes = mes_do(mes_iso)
-        if tela.usa_ciclo and not ciclo:
-            longos = mt.ciclos_mais_longos(d, mes, 1)
-            ciclo = longos["ciclo_id"].iat[0] if not longos.empty else opcoes_ciclo[0]["value"]
+        ops_ciclo = opcoes_ciclo(chave, fluxo_ciclo) if tela.usa_ciclo else []
+        if tela.usa_ciclo and ciclo not in {o["value"] for o in ops_ciclo}:
+            # Sem ciclo escolhido, ou o escolhido não é do fluxo filtrado: o mais longo do mês nesse fluxo.
+            longos = mt.ciclos_mais_longos(d, mes, 1, fluxo_ciclo)
+            ciclo = longos["ciclo_id"].iat[0] if not longos.empty else (ops_ciclo[0]["value"] if ops_ciclo else None)
         e = es.Estado(d, settings, meses, mes, ciclo, meta_sel or "pacientes_novos", caches.setdefault(chave, {}))
 
         topicos = [
@@ -660,16 +729,24 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
             botoes_mes,
             esconde if tela.usa_ciclo or tela.especial else mostra,
             mostra if tela.usa_ciclo else esconde,
-            opcoes_ciclo if tela.usa_ciclo else no_update,
+            ops_ciclo if tela.usa_ciclo else no_update,
             ciclo if tela.usa_ciclo else no_update,
+            opcoes_fluxo(chave) if tela.usa_ciclo else no_update,
         ]
         if tela.especial:
+            especial = (
+                dados_tela.conteudo(tid, ds, tabela_dados(tid))
+                if tela.especial == "dados"
+                else perguntas_tela.conteudo(e)
+                if tela.especial == "perguntas"
+                else _especial(tela.especial, settings)
+            )
             saida += [
                 esconde,
                 esconde,
-                _especial(tela.especial, settings),
+                especial,
                 {"gridRow": "2 / 4"},
-                "t-especial coluna" if tela.especial == "fichas" else "t-especial",
+                "t-especial coluna" if tela.especial in ("fichas", "dados") else "t-especial",
                 [],
             ]
             for _ in PECAS:
@@ -686,4 +763,5 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
             saida += [graf[i].figura, peca.rotulo(e), f"{graf[i].nome} · {i + 1}/{len(graf)}", peca.info]
         return saida
 
+    dados_tela.registrar(app, tabela_dados)
     return app

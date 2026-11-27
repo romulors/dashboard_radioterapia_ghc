@@ -176,6 +176,11 @@ os 12 meses do ano em destaque (sem dados = apagado, mês parcial com *).
 - **Fábrica compartilhada** `viz/graficos.py`: as telas mostram a visualização escolhida no ⇄ (servidor); o painel
   clássico pode usar o mesmo construtor com `como_figura(grafico)` (1ª visualização + alternativas no ⇄ do navegador).
 - Clique: `customdata` com mês ISO seleciona o mês; `"ciclo:<id>"` abre a Jornada do paciente daquele ciclo.
+- Tópico **Dados** (27/11, pedido do Romulo): telas "Tarefas concluídas e data de vencimento" e "Tempo de aguardo de
+  RT com duração tratamento" (`especial="dados"`) mostram as planilhas do Aria (2025+2026 unidas) numa grade AG Grid
+  com filtro, ordenação e páginas que se ajustam à altura (sem rolagem). Modelo "infinite": o servidor devolve só a
+  página pedida (`metrics/dados.py`, `pagina`); colunas em `COLUNAS_TAREFAS`/`COLUNAS_SESSOES` (derivadas em itálico).
+  Sem nome de paciente/oncologista (o ETL não lê) e sem os filtros do painel. Montagem e callback em `app/telas/dados.py`.
 
 ## Desempenho (27/11/2026)
 

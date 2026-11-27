@@ -110,7 +110,7 @@ class Tela:
     indicador: str | None = None  # chave em gestao.INDICADORES
     frase: Callable[[Estado], str] | None = None
     leitura: Callable[[Estado], Leitura] | None = None
-    especial: str | None = None  # fichas | sobre | acoes (telas de texto/tabela)
+    especial: str | None = None  # fichas | sobre | acoes | dados (telas de texto/tabela)
     usa_ciclo: bool = False
 
 
@@ -953,10 +953,29 @@ TELAS: dict[str, Tela] = {
             ),
             leitura=_leitura_metas,
         ),
+        Tela(
+            "perguntas",
+            "Perguntas de negócio",
+            "Onde cada pergunta acontece no caminho do paciente, e qual é a resposta do mês?",
+            especial="perguntas",
+        ),
         Tela("acoes", "Plano de ação", "O que vamos fazer, quem responde e até quando?", especial="acoes"),
         # ---- Referência
         Tela("fichas", "Fichas dos indicadores", "Como cada número é calculado, e qual é a meta?", especial="fichas"),
         Tela("sobre", "Sobre o painel", "Quem fez, com que dados e como navegar?", especial="sobre"),
+        # ---- Dados (planilhas do Aria em tabela; app/telas/dados.py)
+        Tela(
+            "dados_tarefas",
+            "Tarefas concluídas e data de vencimento",
+            "Quais tarefas foram concluídas, por quem, e em relação à data de validade?",
+            especial="dados",
+        ),
+        Tela(
+            "dados_sessoes",
+            "Tempo de aguardo de RT com duração tratamento",
+            "Quais agendamentos houve no acelerador, quanto o paciente aguardou e quanto durou a sessão?",
+            especial="dados",
+        ),
     ]
 }
 
@@ -966,7 +985,7 @@ TOPICOS: tuple[Topico, ...] = (
         "Visão geral",
         "nav_rapida",
         "O mês em uma olhada: metas e o resultado final do serviço.",
-        ("metas", "novos"),
+        ("metas", "novos", "perguntas"),
     ),
     Topico(
         "entrada",
@@ -992,6 +1011,13 @@ TOPICOS: tuple[Topico, ...] = (
     Topico("paciente", "Paciente", "nav_jornada", "O caminho de um paciente, atividade por atividade.", ("jornada",)),
     Topico(
         "gestao", "Gestão mensal", "nav_kpis", "Reunião de resultados: desvios e plano de ação.", ("desvios", "acoes")
+    ),
+    Topico(
+        "dados",
+        "Dados",
+        "nav_dados",
+        "As planilhas do Aria em tabela: filtre, ordene e navegue pelas linhas.",
+        ("dados_tarefas", "dados_sessoes"),
     ),
     Topico(
         "referencia",
@@ -1027,6 +1053,10 @@ def resumo_item(e: Estado, tela: Tela) -> tuple[str, str, list[float] | None]:
             codigo,
             (t * f).tolist(),
         )
+    if tela.especial == "perguntas":
+        from rt_dash.app.telas.perguntas import PERGUNTAS  # import tardio: perguntas.py importa este módulo
+
+        return f"{len(PERGUNTAS)} perguntas", "neutro", None
     if tela.especial or tela.usa_ciclo:
         return "", "neutro", None
     if tela.leitura:

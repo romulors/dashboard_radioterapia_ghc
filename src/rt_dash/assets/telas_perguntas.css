@@ -1,0 +1,70 @@
+/* Tela "Perguntas de negócio" (Visão geral, /telas/perguntas). Montada em app/telas/perguntas.py.
+   Faixa de cima: caminho do paciente em colunas de MESMA largura (uma por etapa, --tp-n); cada coluna rola por dentro
+   se ganhar mais perguntas. Faixa de baixo: resposta + gráfico da pergunta escolhida | placar e link da tela. */
+.tp { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 10px; height: 100%; min-height: 0; }
+
+.tp-fluxo { padding: 10px 14px 10px; gap: 6px; }
+.tp-ftit { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 11.5px;
+  color: var(--t-txt2); }
+.tp-ftit b { color: var(--t-verde); font-size: 13px; }
+.tp-etapas { display: grid; grid-template-columns: repeat(var(--tp-n, 4), minmax(0, 1fr)); }
+.tp-etapa { display: flex; flex-direction: column; min-width: 0; padding-right: 10px; }
+.tp-seta { height: 30px; display: flex; align-items: center; color: #fff; font-weight: 600; font-size: 12.5px;
+  padding: 0 18px 0 24px; margin-right: -24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%, 14px 50%); }
+.tp-etapa:first-child .tp-seta { padding-left: 12px;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 0 100%); }
+.tp-etapa:last-child { padding-right: 0; }
+.tp-etapa:last-child .tp-seta { margin-right: 0; }
+.tp-entrada .tp-seta { background: #006E77; }
+.tp-planejamento .tp-seta { background: #2F5E8C; }
+.tp-sessao .tp-seta { background: #004231; }
+.tp-resultado .tp-seta { background: #6B5200; }
+.tp-desc { margin: 4px 0 6px; font-size: 11px; color: var(--t-txt2); line-height: 1.35; min-height: 30px; }
+/* Altura reservada para 6 botões; com mais perguntas a coluna rola por dentro (a tela nunca rola). */
+.tp-botoes { display: flex; flex-direction: column; gap: 4px; height: 180px; overflow-y: auto; padding: 1px 2px 1px 1px; }
+.tp-botao { display: flex; align-items: center; gap: 7px; border: 1px solid var(--t-borda); background: var(--t-cartao);
+  border-radius: 999px; padding: 2px 10px 2px 2px; font-size: 12px; text-align: left; min-height: 25px; flex: none; }
+.tp-botao > span:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tp-botao:hover { border-color: var(--t-menu-ativo); }
+.tp-botao.sel { border-color: var(--t-verde); box-shadow: inset 0 0 0 1px var(--t-verde); background: #F1F6F5;
+  font-weight: 600; }
+.tp-num { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 10.5px;
+  font-weight: 700; color: #fff; background: #6F7D79; }
+.tp-num.ok { background: var(--t-ok); } .tp-num.fora { background: var(--t-fora); }
+.tp-num.atencao { background: #C2AA61; color: #2B2B2B; }
+
+.tp-baixo { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 10px; min-height: 0; }
+.tp-detalhes { padding: 10px 14px 6px; }
+.tp-detalhe { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 2px; height: 100%; min-height: 0; }
+.tp-detalhe[hidden] { display: none; }
+.tp-dcab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.tp-rot { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--t-txt2); font-weight: 600; }
+.tp-dcab h3 { margin: 1px 0 0; font-size: 14.5px; color: var(--t-verde); line-height: 1.3; }
+.tp-pino { flex: none; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+.tp-pino.ok { background: #D9F2E2; color: #035A28; } .tp-pino.fora { background: #F6E1D5; color: #6E2A02; }
+.tp-pino.atencao { background: #F4EBCB; color: #5A4300; } .tp-pino.sem_meta { background: #EEF2F1; color: #56635F; }
+.tp-resp { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; }
+.tp-valor { font-size: 22px; font-variant-numeric: tabular-nums; margin-right: 4px; }
+.tp-un { font-weight: 600; color: var(--t-txt2); margin-right: 8px; }
+.tp-gtit { font-size: 11.5px; color: var(--t-txt2); margin-top: 2px; }
+.tp-grafico { min-height: 0; min-width: 0; }
+
+.tp-lado { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.tp-lado .t-cartao { padding: 10px 12px; }
+.tp-lado h4 { margin: 0 0 6px; font-size: 12.5px; }
+.tp-casas { display: grid; grid-template-columns: repeat(auto-fill, minmax(30px, 1fr)); gap: 4px; }
+.tp-casa { height: 24px; border: 0; border-radius: 4px; font-size: 11px; font-weight: 700; background: #E4EBE9;
+  color: #2B2B2B; padding: 0; }
+.tp-casa.ok { background: var(--t-ok); color: #fff; } .tp-casa.fora { background: var(--t-fora); color: #fff; }
+.tp-casa.atencao { background: #C2AA61; }
+.tp-casa.sel { outline: 2px solid var(--t-verde); outline-offset: 1px; }
+.tp-legenda { margin: 6px 0 0; font-size: 11px; color: var(--t-txt2); line-height: 1.4; }
+.tp-destinos { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.tp-destino { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
+.tp-destino[hidden] { display: none; }
+.tp-caminho { font-size: 12.5px; font-weight: 600; }
+.tp-tpergunta { font-size: 11.5px; color: var(--t-txt2); line-height: 1.45; }
+.tp-ir { margin-top: auto; background: var(--t-verde); color: #fff; border-radius: 6px; padding: 8px 10px; font-weight: 600;
+  font-size: 12px; text-decoration: none; }
+.tp-ir:hover { background: #00563F; }

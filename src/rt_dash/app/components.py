@@ -14,6 +14,20 @@ from rt_dash.domain.activities import FLUXOS_FILTRO
 from rt_dash.viz import theme as t
 
 
+def botao_acessibilidade() -> html.Button:
+    """Botão de acessibilidade da linha da marca (painel clássico e telas): abre o painel do modo ampliado.
+
+    O comportamento (painel, atalho Alt+Shift+A, gráficos ampliados) fica em assets/ampliado.js."""
+    return html.Button(
+        html.Span(className="rt-amp-icone", **{"aria-hidden": "true"}),
+        id="rt-amp-botao",
+        type="button",
+        className="rt-amp-botao",
+        title="Acessibilidade: texto e gráficos maiores (Alt+Shift+A)",
+        **{"aria-label": "Acessibilidade", "aria-haspopup": "dialog", "aria-expanded": "false"},
+    )
+
+
 def fmt_num(valor, casas: int = 0, sufixo: str = "") -> str:
     """Número no padrão brasileiro: 1.234,5"""
     if valor is None or valor != valor:  # None ou NaN
@@ -237,6 +251,7 @@ def menu_lateral(meses, sitios, visoes: dict, visao_inicial: str, opcoes: dict[s
                         className="menu-contraste",
                         title="Alto contraste (◐)",
                     ),
+                    botao_acessibilidade(),
                     html.Button(
                         _icone("recolher"),
                         id="menu-recolher",

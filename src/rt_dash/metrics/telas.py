@@ -204,8 +204,10 @@ def espera_execucao_por_etapa(ds: Dataset, mes: pd.Timestamp) -> pd.DataFrame:
     return fx.fluxo_valor_por_etapa(j)[["etapa", "espera_h", "execucao_h"]] if not j.empty else pd.DataFrame()
 
 
-def ciclos_mais_longos(ds: Dataset, mes: pd.Timestamp, n: int = 6) -> pd.DataFrame:
+def ciclos_mais_longos(ds: Dataset, mes: pd.Timestamp, n: int = 6, fluxo: str | None = None) -> pd.DataFrame:
     c = ds.ciclos[ds.ciclos["tem_importacao"] & (ds.ciclos["mes"] == mes)].dropna(subset=["lead_time_dias"])
+    if fluxo:
+        c = c[c["tipo_fluxo"].astype(object).fillna("Sem tipo") == fluxo]
     return c.nlargest(n, "lead_time_dias")[["ciclo_id", "lead_time_dias", "tipo_fluxo"]]
 
 
@@ -276,10 +278,20 @@ def espera_checkin(ds: Dataset, mes: pd.Timestamp) -> pd.Series:
 
 
 # ---------------------------------------------------------------- jornada de um ciclo
-def ciclos_para_escolha(ds: Dataset) -> pd.DataFrame:
-    """Ciclos com TC e atividades, do mais recente para o mais antigo (opções do seletor da Jornada)."""
+def ciclos_para_escolha(ds: Dataset, fluxo: str | None = None) -> pd.DataFrame:
+    """Ciclos com TC e atividades, do mais recente para o mais antigo (opções do seletor da Jornada).
+
+    `fluxo` restringe a um tipo de fluxo (Eletivo, Prioridade, Urgência, Retomografado, Braquiterapia ou
+    "Sem tipo"); None ou vazio = todos."""
     c = ds.ciclos[ds.ciclos["tem_importacao"]].dropna(subset=["lead_time_dias"])
+    if fluxo:
+        c = c[c["tipo_fluxo"].astype(object).fillna("Sem tipo") == fluxo]
     return c.sort_values("importacao", ascending=False)[["ciclo_id", "tipo_fluxo", "lead_time_dias", "mes"]]
+
+
+def fluxos_para_escolha(ds: Dataset) -> pd.Series:
+    """Quantos ciclos do seletor da Jornada há em cada tipo de fluxo (filtro antes de escolher o paciente)."""
+    return ciclos_para_escolha(ds)["tipo_fluxo"].astype(object).fillna("Sem tipo").value_counts()
 
 
 def atividades_do_ciclo(ds: Dataset, ciclo_id: str) -> pd.DataFrame:
@@ -322,7 +334,7 @@ def tempo_por_etapa(ds: Dataset, ciclo_id: str) -> pd.DataFrame:
 
 def atividades_atrasadas(ds: Dataset, ciclo_id: str, top: int = 8) -> pd.Series:
     a = atividades_do_ciclo(ds, ciclo_id)
-    a = a[~a["no_prazo"]].sort_values("atraso_dias", ascending=False).head(top)
+    a = a[~a["no_prazo"].astype(bool)].sort_values("atraso_dias", ascending=False).head(top)
     return pd.Series(a["atraso_dias"].to_numpy(), index=a["atividade"])
 
 
@@ -354,7 +366,7 @@ def resumo_do_ciclo(ds: Dataset, ciclo_id: str) -> dict:
         "lead_time": c["lead_time_dias"],
         "ate_tratamento": c["ate_tratamento_dias"],
         "n": len(a),
-        "atrasadas": int((~a["no_prazo"]).sum()),
+        "atrasadas": int((~a["no_prazo"].astype(bool)).sum()),
     }
 
 

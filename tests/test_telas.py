@@ -53,3 +53,15 @@ def test_rotas_classica_e_telas(tarefas, consultas, settings):
     assert resp.status_code == 200
     assert b'lang="pt-BR"' in resp.data
     assert cliente.get("/telas/acelerador").status_code == 200
+
+
+def test_filtro_de_fluxo_do_seletor_da_jornada(tarefas, consultas, settings):
+    ds = construir_dataset(tarefas, consultas, settings)
+    todos = mt.ciclos_para_escolha(ds)
+    contagem = mt.fluxos_para_escolha(ds)
+    assert contagem.sum() == len(todos)
+    for fluxo, n in contagem.items():
+        so = mt.ciclos_para_escolha(ds, fluxo)
+        assert len(so) == n
+        assert set(so["tipo_fluxo"].astype(object).fillna("Sem tipo")) == {fluxo}
+    assert mt.ciclos_para_escolha(ds, "Fluxo inexistente").empty
