@@ -119,4 +119,82 @@ class Filtros:
             cursos = cursos[cursos["internado"] == self.internado]
 
         tarefas = ds.tarefas[self._periodo(ds.tarefas["mes"])]
+        if self.tipos_fluxo:
+            # Sessões, cursos e tarefas não têm tipo de fluxo próprio: herdam o do ciclo a que pertencem.
+            fluxo = fluxos_dos_registros(ds)
+            sessoes = sessoes[fluxo["sessoes"].reindex(sessoes.index).isin(self.tipos_fluxo)]
+            cursos = cursos[fluxo["cursos"].reindex(cursos.index).isin(self.tipos_fluxo)]
+            tarefas = tarefas[fluxo["tarefas"].reindex(tarefas.index).isin(self.tipos_fluxo)]
         return Dataset(tarefas=tarefas, jornada=jornada, ciclos=ciclos, sessoes=sessoes, cursos=cursos)
+
+
+def _fluxo_por_data(registros: pd.DataFrame, data: pd.Series, ref: pd.DataFrame, reserva: pd.Series) -> pd.Series:
+    """Tipo de fluxo de cada registro: o do último evento de `ref` (paciente_id, quando, tipo_fluxo) do mesmo
+    paciente até a data do registro. Sem evento anterior (ex.: a tomografia que abre o ciclo) ou sem data,
+    vale `reserva` (o fluxo do primeiro ciclo do paciente)."""
+    base = pd.DataFrame({"paciente_id": registros["paciente_id"].astype(object), "quando": data})
+    base["_i"] = range(len(base))
+    ok = base["quando"].notna()
+    ligado = pd.merge_asof(
+        base[ok].sort_values("quando"),
+        ref.astype({"paciente_id": object}).sort_values("quando"),
+        on="quando",
+        by="paciente_id",
+        direction="backward",
+    )
+    fluxo = pd.Series(pd.NA, index=range(len(base)), dtype=object)
+    fluxo[ligado["_i"].to_numpy()] = ligado["tipo_fluxo"].astype(object).to_numpy()
+    fluxo.index = registros.index
+    return fluxo.fillna(registros["paciente_id"].map(reserva))
+
+
+_FLUXOS_CACHE: dict[int, tuple[Dataset, dict[str, pd.Series]]] = {}
+
+
+def fluxos_dos_registros(ds: Dataset) -> dict[str, pd.Series]:
+    """Tipo de fluxo herdado por sessões, cursos e tarefas (índices de `ds`), calculado uma vez por Dataset.
+
+    - Curso de tratamento: o do ciclo ligado a ele (mesmo paciente e mesmo início do tratamento); senão, o do
+      último ciclo iniciado até o início do curso.
+    - Sessão de tratamento: a do seu curso (último início de curso até a sessão); demais agendamentos (consultas,
+      tomografias) e tarefas: o do último ciclo do paciente iniciado até a data.
+    """
+    guardado = _FLUXOS_CACHE.get(id(ds))
+    if guardado is not None and guardado[0] is ds:
+        return guardado[1]
+    ciclos = ds.ciclos.dropna(subset=["inicio"])
+    ref_ciclos = ciclos[["paciente_id", "inicio", "tipo_fluxo"]].rename(columns={"inicio": "quando"})
+    ref_ciclos = ref_ciclos.astype({"tipo_fluxo": object})
+    reserva = ciclos.sort_values("inicio").groupby("paciente_id")["tipo_fluxo"].first().astype(object)
+    reserva.index = reserva.index.astype(object)
+
+    cursos = ds.cursos
+    por_inicio = (
+        ciclos.dropna(subset=["inicio_tratamento"])
+        .astype({"paciente_id": object, "tipo_fluxo": object})
+        .drop_duplicates(["paciente_id", "inicio_tratamento"], keep="last")
+        .set_index(["paciente_id", "inicio_tratamento"])["tipo_fluxo"]
+    )
+    chave = pd.MultiIndex.from_arrays([cursos["paciente_id"].astype(object), cursos["inicio_tratamento"]])
+    f_cursos = pd.Series(por_inicio.reindex(chave).to_numpy(), index=cursos.index, dtype=object)
+    f_cursos = f_cursos.fillna(_fluxo_por_data(cursos, cursos["inicio_tratamento"], ref_ciclos, reserva))
+
+    sessoes = ds.sessoes
+    f_sessoes = _fluxo_por_data(sessoes, sessoes["agendado"], ref_ciclos, reserva)
+    trat = sessoes["eh_tratamento"].fillna(False).astype(bool)
+    ref_cursos = pd.DataFrame(
+        {"paciente_id": cursos["paciente_id"], "quando": cursos["inicio_tratamento"], "tipo_fluxo": f_cursos}
+    ).dropna(subset=["quando", "tipo_fluxo"])
+    f_trat = _fluxo_por_data(sessoes[trat], sessoes.loc[trat, "agendado"], ref_cursos, reserva)
+    f_sessoes[trat] = f_trat
+
+    tarefas = ds.tarefas
+    f_tarefas = _fluxo_por_data(tarefas, tarefas["termino"].fillna(tarefas["vencimento"]), ref_ciclos, reserva)
+    # Atividades do fluxo já têm o ciclo: usa o tipo do próprio ciclo.
+    da_jornada = ds.jornada.drop_duplicates("linha").set_index("linha")["tipo_fluxo"].astype(object)
+    f_tarefas = tarefas["linha"].map(da_jornada).fillna(f_tarefas)
+
+    resultado = {"sessoes": f_sessoes, "cursos": f_cursos, "tarefas": f_tarefas}
+    _FLUXOS_CACHE.clear()  # um Dataset completo por processo: guarda só o último
+    _FLUXOS_CACHE[id(ds)] = (ds, resultado)
+    return resultado

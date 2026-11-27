@@ -27,7 +27,7 @@
   border-radius: 999px; padding: 2px 10px 2px 2px; font-size: 12px; text-align: left; min-height: 25px; flex: none; }
 .tp-botao > span:last-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tp-botao:hover { border-color: var(--t-menu-ativo); }
-.tp-botao.sel { border-color: var(--t-verde); box-shadow: inset 0 0 0 1px var(--t-verde); background: #F1F6F5;
+.tp-botao[aria-pressed="true"] { border-color: var(--t-verde); box-shadow: inset 0 0 0 1px var(--t-verde); background: #F1F6F5;
   font-weight: 600; }
 .tp-num { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; font-size: 10.5px;
   font-weight: 700; color: #fff; background: #6F7D79; }
@@ -36,8 +36,7 @@
 
 .tp-baixo { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 10px; min-height: 0; }
 .tp-detalhes { padding: 10px 14px 6px; }
-.tp-detalhe { display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 2px; height: 100%; min-height: 0; }
-.tp-detalhe[hidden] { display: none; }
+.tp-detalhe { display: none; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 2px; height: 100%; min-height: 0; }
 .tp-dcab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
 .tp-rot { font-size: 10.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--t-txt2); font-weight: 600; }
 .tp-dcab h3 { margin: 1px 0 0; font-size: 14.5px; color: var(--t-verde); line-height: 1.3; }
@@ -58,13 +57,94 @@
   color: #2B2B2B; padding: 0; }
 .tp-casa.ok { background: var(--t-ok); color: #fff; } .tp-casa.fora { background: var(--t-fora); color: #fff; }
 .tp-casa.atencao { background: #C2AA61; }
-.tp-casa.sel { outline: 2px solid var(--t-verde); outline-offset: 1px; }
+.tp-casa[aria-pressed="true"] { outline: 2px solid var(--t-verde); outline-offset: 1px; }
 .tp-legenda { margin: 6px 0 0; font-size: 11px; color: var(--t-txt2); line-height: 1.4; }
 .tp-destinos { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.tp-destino { display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
-.tp-destino[hidden] { display: none; }
+.tp-destino { display: none; flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
 .tp-caminho { font-size: 12.5px; font-weight: 600; }
 .tp-tpergunta { font-size: 11.5px; color: var(--t-txt2); line-height: 1.45; }
 .tp-ir { margin-top: auto; background: var(--t-verde); color: #fff; border-radius: 6px; padding: 8px 10px; font-weight: 600;
   font-size: 12px; text-decoration: none; }
 .tp-ir:hover { background: #00563F; }
+/* A pergunta visível é escolhida por telas_perguntas.js, que marca a raiz com data-ver (o React não usa este
+   atributo, então um redesenho da tela não o desfaz; se a raiz for trocada, o script marca de novo). */
+.tp[data-ver="1"] .tp-detalhe[data-detalhe="1"] { display: grid; }
+.tp[data-ver="1"] .tp-destino[data-detalhe="1"] { display: flex; }
+.tp[data-ver="2"] .tp-detalhe[data-detalhe="2"] { display: grid; }
+.tp[data-ver="2"] .tp-destino[data-detalhe="2"] { display: flex; }
+.tp[data-ver="3"] .tp-detalhe[data-detalhe="3"] { display: grid; }
+.tp[data-ver="3"] .tp-destino[data-detalhe="3"] { display: flex; }
+.tp[data-ver="4"] .tp-detalhe[data-detalhe="4"] { display: grid; }
+.tp[data-ver="4"] .tp-destino[data-detalhe="4"] { display: flex; }
+.tp[data-ver="5"] .tp-detalhe[data-detalhe="5"] { display: grid; }
+.tp[data-ver="5"] .tp-destino[data-detalhe="5"] { display: flex; }
+.tp[data-ver="6"] .tp-detalhe[data-detalhe="6"] { display: grid; }
+.tp[data-ver="6"] .tp-destino[data-detalhe="6"] { display: flex; }
+.tp[data-ver="7"] .tp-detalhe[data-detalhe="7"] { display: grid; }
+.tp[data-ver="7"] .tp-destino[data-detalhe="7"] { display: flex; }
+.tp[data-ver="8"] .tp-detalhe[data-detalhe="8"] { display: grid; }
+.tp[data-ver="8"] .tp-destino[data-detalhe="8"] { display: flex; }
+.tp[data-ver="9"] .tp-detalhe[data-detalhe="9"] { display: grid; }
+.tp[data-ver="9"] .tp-destino[data-detalhe="9"] { display: flex; }
+.tp[data-ver="10"] .tp-detalhe[data-detalhe="10"] { display: grid; }
+.tp[data-ver="10"] .tp-destino[data-detalhe="10"] { display: flex; }
+.tp[data-ver="11"] .tp-detalhe[data-detalhe="11"] { display: grid; }
+.tp[data-ver="11"] .tp-destino[data-detalhe="11"] { display: flex; }
+.tp[data-ver="12"] .tp-detalhe[data-detalhe="12"] { display: grid; }
+.tp[data-ver="12"] .tp-destino[data-detalhe="12"] { display: flex; }
+.tp[data-ver="13"] .tp-detalhe[data-detalhe="13"] { display: grid; }
+.tp[data-ver="13"] .tp-destino[data-detalhe="13"] { display: flex; }
+.tp[data-ver="14"] .tp-detalhe[data-detalhe="14"] { display: grid; }
+.tp[data-ver="14"] .tp-destino[data-detalhe="14"] { display: flex; }
+.tp[data-ver="15"] .tp-detalhe[data-detalhe="15"] { display: grid; }
+.tp[data-ver="15"] .tp-destino[data-detalhe="15"] { display: flex; }
+.tp[data-ver="16"] .tp-detalhe[data-detalhe="16"] { display: grid; }
+.tp[data-ver="16"] .tp-destino[data-detalhe="16"] { display: flex; }
+.tp[data-ver="17"] .tp-detalhe[data-detalhe="17"] { display: grid; }
+.tp[data-ver="17"] .tp-destino[data-detalhe="17"] { display: flex; }
+.tp[data-ver="18"] .tp-detalhe[data-detalhe="18"] { display: grid; }
+.tp[data-ver="18"] .tp-destino[data-detalhe="18"] { display: flex; }
+.tp[data-ver="19"] .tp-detalhe[data-detalhe="19"] { display: grid; }
+.tp[data-ver="19"] .tp-destino[data-detalhe="19"] { display: flex; }
+.tp[data-ver="20"] .tp-detalhe[data-detalhe="20"] { display: grid; }
+.tp[data-ver="20"] .tp-destino[data-detalhe="20"] { display: flex; }
+.tp[data-ver="21"] .tp-detalhe[data-detalhe="21"] { display: grid; }
+.tp[data-ver="21"] .tp-destino[data-detalhe="21"] { display: flex; }
+.tp[data-ver="22"] .tp-detalhe[data-detalhe="22"] { display: grid; }
+.tp[data-ver="22"] .tp-destino[data-detalhe="22"] { display: flex; }
+.tp[data-ver="23"] .tp-detalhe[data-detalhe="23"] { display: grid; }
+.tp[data-ver="23"] .tp-destino[data-detalhe="23"] { display: flex; }
+.tp[data-ver="24"] .tp-detalhe[data-detalhe="24"] { display: grid; }
+.tp[data-ver="24"] .tp-destino[data-detalhe="24"] { display: flex; }
+.tp[data-ver="25"] .tp-detalhe[data-detalhe="25"] { display: grid; }
+.tp[data-ver="25"] .tp-destino[data-detalhe="25"] { display: flex; }
+.tp[data-ver="26"] .tp-detalhe[data-detalhe="26"] { display: grid; }
+.tp[data-ver="26"] .tp-destino[data-detalhe="26"] { display: flex; }
+.tp[data-ver="27"] .tp-detalhe[data-detalhe="27"] { display: grid; }
+.tp[data-ver="27"] .tp-destino[data-detalhe="27"] { display: flex; }
+.tp[data-ver="28"] .tp-detalhe[data-detalhe="28"] { display: grid; }
+.tp[data-ver="28"] .tp-destino[data-detalhe="28"] { display: flex; }
+.tp[data-ver="29"] .tp-detalhe[data-detalhe="29"] { display: grid; }
+.tp[data-ver="29"] .tp-destino[data-detalhe="29"] { display: flex; }
+.tp[data-ver="30"] .tp-detalhe[data-detalhe="30"] { display: grid; }
+.tp[data-ver="30"] .tp-destino[data-detalhe="30"] { display: flex; }
+.tp[data-ver="31"] .tp-detalhe[data-detalhe="31"] { display: grid; }
+.tp[data-ver="31"] .tp-destino[data-detalhe="31"] { display: flex; }
+.tp[data-ver="32"] .tp-detalhe[data-detalhe="32"] { display: grid; }
+.tp[data-ver="32"] .tp-destino[data-detalhe="32"] { display: flex; }
+.tp[data-ver="33"] .tp-detalhe[data-detalhe="33"] { display: grid; }
+.tp[data-ver="33"] .tp-destino[data-detalhe="33"] { display: flex; }
+.tp[data-ver="34"] .tp-detalhe[data-detalhe="34"] { display: grid; }
+.tp[data-ver="34"] .tp-destino[data-detalhe="34"] { display: flex; }
+.tp[data-ver="35"] .tp-detalhe[data-detalhe="35"] { display: grid; }
+.tp[data-ver="35"] .tp-destino[data-detalhe="35"] { display: flex; }
+.tp[data-ver="36"] .tp-detalhe[data-detalhe="36"] { display: grid; }
+.tp[data-ver="36"] .tp-destino[data-detalhe="36"] { display: flex; }
+.tp[data-ver="37"] .tp-detalhe[data-detalhe="37"] { display: grid; }
+.tp[data-ver="37"] .tp-destino[data-detalhe="37"] { display: flex; }
+.tp[data-ver="38"] .tp-detalhe[data-detalhe="38"] { display: grid; }
+.tp[data-ver="38"] .tp-destino[data-detalhe="38"] { display: flex; }
+.tp[data-ver="39"] .tp-detalhe[data-detalhe="39"] { display: grid; }
+.tp[data-ver="39"] .tp-destino[data-detalhe="39"] { display: flex; }
+.tp[data-ver="40"] .tp-detalhe[data-detalhe="40"] { display: grid; }
+.tp[data-ver="40"] .tp-destino[data-detalhe="40"] { display: flex; }

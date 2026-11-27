@@ -1,6 +1,8 @@
-/* Tela "Perguntas de negócio": troca a pergunta escolhida no navegador, sem ida ao servidor.
-   O servidor manda as respostas e os gráficos de todas as perguntas; aqui só mostramos a escolhida.
-   A escolha fica guardada na sessão do navegador e volta quando a tela é redesenhada (troca de mês, filtro). */
+/* Tela "Perguntas de negócio": escolhe no navegador qual pergunta aparece, sem ida ao servidor.
+   O servidor manda as respostas e os gráficos de todas as perguntas e a sugerida em data-padrao; a visível é
+   marcada aqui em data-ver (raiz .tp) e aria-pressed (botões), atributos que o React não controla. Por isso um
+   redesenho da tela (troca de mês ou de filtro) não mistura a escolha do servidor com a do navegador.
+   A escolha fica guardada na sessão do navegador e volta quando a tela é redesenhada. */
 (function () {
   var CHAVE = "rt-pergunta";
 
@@ -11,16 +13,15 @@
     try { return sessionStorage.getItem(CHAVE); } catch (e) { return null; }
   }
 
-  function escolher(raiz, n) {
-    if (!raiz.querySelector('[data-detalhe="' + n + '"]')) return;
-    raiz.querySelectorAll("[data-detalhe]").forEach(function (el) {
-      el.hidden = el.getAttribute("data-detalhe") !== n;
-    });
+  function aplicar(raiz, n) {
+    if (!raiz.querySelector('.tp-detalhe[data-detalhe="' + n + '"]')) n = raiz.getAttribute("data-padrao");
+    var mudou = raiz.getAttribute("data-ver") !== n;
+    if (mudou) raiz.setAttribute("data-ver", n);
     raiz.querySelectorAll("[data-pergunta]").forEach(function (el) {
-      var sel = el.getAttribute("data-pergunta") === n;
-      el.classList.toggle("sel", sel);
-      if (el.classList.contains("tp-botao")) el.setAttribute("aria-pressed", sel ? "true" : "false");
+      var v = el.getAttribute("data-pergunta") === n ? "true" : "false";
+      if (el.getAttribute("aria-pressed") !== v) el.setAttribute("aria-pressed", v);
     });
+    if (!mudou) return;
     // O gráfico estava oculto (sem tamanho): redimensiona agora que aparece.
     var g = raiz.querySelector('.tp-detalhe[data-detalhe="' + n + '"] .js-plotly-plot');
     if (g && window.Plotly) window.requestAnimationFrame(function () { window.Plotly.Plots.resize(g); });
@@ -31,16 +32,18 @@
     if (!b) return;
     var n = b.getAttribute("data-pergunta");
     lembrar(n);
-    escolher(b.closest(".tp"), n);
+    aplicar(b.closest(".tp"), n);
   });
 
-  // Tela redesenhada: reaplica a pergunta lembrada (se existir nesta tela).
-  var ultima = null;
+  // Tela (re)desenhada pelo Dash: reaplica a pergunta lembrada, ou a sugerida pelo servidor.
+  var agendado = false;
   new MutationObserver(function () {
-    var raiz = document.querySelector(".tp");
-    if (!raiz || raiz === ultima) return;
-    ultima = raiz;
-    var n = lembrada();
-    if (n) escolher(raiz, n);
+    if (agendado) return;
+    agendado = true;
+    window.requestAnimationFrame(function () {
+      agendado = false;
+      var raiz = document.querySelector(".tp");
+      if (raiz) aplicar(raiz, lembrada() || raiz.getAttribute("data-padrao"));
+    });
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();

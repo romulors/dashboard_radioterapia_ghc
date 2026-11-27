@@ -23,7 +23,7 @@ from rt_dash.metrics import REGISTRO
 from rt_dash.metrics import fluxo as fx
 from rt_dash.metrics import monthly as mm
 from rt_dash.metrics import telas as mt
-from rt_dash.metrics.gestao import INDICADORES, qualidade_dados
+from rt_dash.metrics.gestao import INDICADORES
 from rt_dash.viz import graficos as gr
 from rt_dash.viz import theme
 from rt_dash.viz.graficos import Grafico, br
@@ -110,7 +110,7 @@ class Tela:
     indicador: str | None = None  # chave em gestao.INDICADORES
     frase: Callable[[Estado], str] | None = None
     leitura: Callable[[Estado], Leitura] | None = None
-    especial: str | None = None  # fichas | sobre | acoes | dados (telas de texto/tabela)
+    especial: str | None = None  # fichas | sobre | perguntas | dados (telas montadas à parte)
     usa_ciclo: bool = False
 
 
@@ -917,49 +917,13 @@ TELAS: dict[str, Tela] = {
             leitura=_leitura_jornada,
             usa_ciclo=True,
         ),
-        # ---- Gestão mensal
-        Tela(
-            "desvios",
-            "Desvios do mês",
-            "Quais metas saíram do lugar, quanto e desde quando?",
-            Peca(
-                "Desvio da meta por indicador, mês a mês",
-                "Distância de cada indicador até a meta, em % da meta "
-                "(acima de zero = do lado bom). O indicador escolhido fica em destaque.",
-                lambda e: (lambda g: [g[1], g[0], g[2]])(_metas_principal(e)),
-            ),
-            (
-                Peca(
-                    lambda e: f"Distância da meta em {e.nome_mes}",
-                    "Desvio de cada indicador no mês.",
-                    _metas_desvio_mes,
-                ),
-                Peca(
-                    "Qualidade dos dados",
-                    "Percentual de registros completos que sustentam os indicadores.",
-                    lambda e: gr.barras_h(
-                        pd.Series({q["nome"]: q["valor"] * 100 for q in qualidade_dados(e.ds)}),
-                        theme.DESTAQUE,
-                        0,
-                        "%",
-                        maximo=125,
-                    ),
-                ),
-                Peca(
-                    "Metas cumpridas por mês",
-                    "Metas cumpridas em cada mês (no alvo ou na tolerância).",
-                    _metas_cumpridas,
-                ),
-            ),
-            leitura=_leitura_metas,
-        ),
+        # ---- Visão geral (perguntas) e referência
         Tela(
             "perguntas",
             "Perguntas de negócio",
             "Onde cada pergunta acontece no caminho do paciente, e qual é a resposta do mês?",
             especial="perguntas",
         ),
-        Tela("acoes", "Plano de ação", "O que vamos fazer, quem responde e até quando?", especial="acoes"),
         # ---- Referência
         Tela("fichas", "Fichas dos indicadores", "Como cada número é calculado, e qual é a meta?", especial="fichas"),
         Tela("sobre", "Sobre o painel", "Quem fez, com que dados e como navegar?", especial="sobre"),
@@ -1010,9 +974,6 @@ TOPICOS: tuple[Topico, ...] = (
     ),
     Topico("paciente", "Paciente", "nav_jornada", "O caminho de um paciente, atividade por atividade.", ("jornada",)),
     Topico(
-        "gestao", "Gestão mensal", "nav_kpis", "Reunião de resultados: desvios e plano de ação.", ("desvios", "acoes")
-    ),
-    Topico(
         "dados",
         "Dados",
         "nav_dados",
@@ -1036,7 +997,7 @@ def topico_da_tela(tela_id: str) -> Topico:
 
 def resumo_item(e: Estado, tela: Tela) -> tuple[str, str, list[float] | None]:
     """Valor do mês, situação e minitendência de uma tela, para o submenu."""
-    if tela.id in ("metas", "desvios"):
+    if tela.id == "metas":
         g = e.grade
         ok = g[g["codigo"].isin(CUMPRIDA)].groupby("mes").size().reindex(e.meses).fillna(0)
         n, total = int(ok.get(e.mes, 0)), int((g["mes"] == e.mes).sum())

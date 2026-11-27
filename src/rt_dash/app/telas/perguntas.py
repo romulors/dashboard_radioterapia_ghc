@@ -5,6 +5,9 @@ ao ser escolhida, a resposta do mês, o gráfico que a responde e o link para a 
 
 O gráfico é a mesma `Peca` da tela de destino (fábrica `viz/graficos.py`), então nada é desenhado duas vezes.
 A troca de pergunta acontece no navegador (`assets/telas_perguntas.js`), sem ida ao servidor.
+Qual pergunta aparece é decidido só no navegador (o servidor manda `data-padrao`): se o servidor marcasse a
+escolhida (hidden/classes), o React reaproveitaria esses nós ao redesenhar a tela (mês, filtro de fluxo) e a marca
+do servidor se misturaria com a do navegador, mostrando duas perguntas ao mesmo tempo.
 
 Para acrescentar uma pergunta: crie uma `Pergunta` em `PERGUNTAS` com o próximo número, a etapa, a tela e o
 índice do gráfico que responde (0 = principal, 1–3 = menores) e uma função `responder(e) -> Resposta`.
@@ -349,10 +352,10 @@ def conteudo(e: es.Estado) -> list:
         botoes = [
             html.Button(
                 [html.Span(str(p.n), className=f"tp-num {resp[p.n].codigo}"), html.Span(p.rotulo)],
-                className="tp-botao sel" if p.n == sel else "tp-botao",
+                className="tp-botao",
                 type="button",
                 title=p.texto,
-                **{"data-pergunta": str(p.n), "aria-pressed": "true" if p.n == sel else "false"},
+                **{"data-pergunta": str(p.n)},
             )
             for p in PERGUNTAS
             if p.etapa == et.id
@@ -375,7 +378,6 @@ def conteudo(e: es.Estado) -> list:
         detalhes.append(
             html.Div(
                 className="tp-detalhe",
-                hidden=p.n != sel,
                 **{"data-detalhe": str(p.n)},
                 children=[
                     html.Div(
@@ -408,7 +410,6 @@ def conteudo(e: es.Estado) -> list:
         destinos.append(
             html.Div(
                 className="tp-destino",
-                hidden=p.n != sel,
                 **{"data-detalhe": str(p.n)},
                 children=[
                     html.Span(f"{es.topico_da_tela(p.tela).nome} → {tela.nome}", className="tp-caminho"),
@@ -421,7 +422,7 @@ def conteudo(e: es.Estado) -> list:
     placar = [
         html.Button(
             str(p.n),
-            className=f"tp-casa {resp[p.n].codigo}" + (" sel" if p.n == sel else ""),
+            className=f"tp-casa {resp[p.n].codigo}",
             type="button",
             title=f"{p.n}. {p.rotulo}: {resp[p.n].numero} {resp[p.n].unidade}".strip(),
             **{"data-pergunta": str(p.n), "aria-label": f"Pergunta {p.n}: {p.rotulo}"},
@@ -434,6 +435,7 @@ def conteudo(e: es.Estado) -> list:
     return [
         html.Div(
             className="tp",
+            **{"data-padrao": str(sel)},
             children=[
                 html.Section(
                     className="t-cartao tp-fluxo",

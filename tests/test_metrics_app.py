@@ -31,6 +31,17 @@ def test_filtros(tarefas, consultas, settings):
     assert set(fevereiro.ciclos["ciclo_id"]) == {"A-2"}
 
 
+def test_filtro_de_fluxo_alcanca_sessoes_cursos_e_tarefas(tarefas, consultas, settings):
+    """Sessões, cursos e tarefas herdam o tipo de fluxo do ciclo: o filtro muda também os gráficos de tratamento."""
+    ds = construir_dataset(tarefas, consultas, settings)
+    so_urgencia = Filtros(tipos_fluxo=("Urgência",)).aplicar(ds)
+    for tabela in ("sessoes", "cursos", "tarefas"):
+        assert set(getattr(so_urgencia, tabela)["paciente_id"]) <= {"B"}, tabela
+    assert len(so_urgencia.tarefas) < len(ds.tarefas)
+    nenhum = Filtros(tipos_fluxo=("Braquiterapia",)).aplicar(ds)
+    assert nenhum.sessoes.empty and nenhum.cursos.empty and nenhum.tarefas.empty
+
+
 def test_estatisticas_e_tabela_de_pacientes(tarefas, consultas, settings):
     ds = construir_dataset(tarefas, consultas, settings)
     est = estatisticas_por_atividade(ds.jornada).set_index("atividade_generica")

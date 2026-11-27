@@ -20,14 +20,13 @@ from dash import ctx as dash_ctx
 from flask import Flask
 
 from rt_dash.app.carga import CacheSaidas, PreCarga, chave_de
-from rt_dash.app.components import botao_acessibilidade
+from rt_dash.app.components import botao_acessibilidade, esperar_para_aplicar
 from rt_dash.app.telas import dados as dados_tela
 from rt_dash.app.telas import estrutura as es
 from rt_dash.app.telas import perguntas as perguntas_tela
 from rt_dash.config import Settings
 from rt_dash.data import Dataset, Filtros
 from rt_dash.domain.activities import FLUXOS_FILTRO
-from rt_dash.io.plano_acao import ler_plano
 from rt_dash.metrics import telas as mt
 from rt_dash.metrics.gestao import INDICADORES
 from rt_dash.metrics.registry import ficha_tecnica
@@ -125,6 +124,7 @@ def _layout(opcoes_fluxo: list[dict] | None = None) -> html.Div:
             dcc.Store(id="t-ciclo", storage_type="session"),
             dcc.Store(id="t-meta", storage_type="session", data="pacientes_novos"),
             dcc.Store(id="t-alt", data={}),
+            dcc.Store(id="t-fluxos-ok", data=[]),  # filtro de fluxo aplicado (t-fluxos após a espera)
             dcc.Store(id="t-pronto"),  # avisa telas.js que a tela nova chegou (fim do "carregando")
             html.Nav(
                 className="t-menu",
@@ -345,26 +345,6 @@ def _especial(tipo: str, st: Settings) -> list:
                 children=[html.H3("Como cada indicador é calculado"), _tabela_html(ficha_tecnica())],
             ),
         ]
-    if tipo == "acoes":
-        plano = ler_plano(st.arquivo_plano_acao)
-        corpo = (
-            _tabela_html(plano)
-            if not plano.empty
-            else html.P(
-                "Nenhuma ação registrada ainda. As ações são criadas e editadas no painel clássico, na visão "
-                "Gestão mensal → 4. O que fazer?."
-            )
-        )
-        return [
-            html.Section(
-                className="t-cartao t-texto t-largo",
-                children=[
-                    html.H3(f"Ações registradas ({len(plano)})"),
-                    corpo,
-                    html.A("Editar o plano de ação no painel clássico →", href="/", className="t-lacao t-lacao-claro"),
-                ],
-            )
-        ]
     return [
         html.Section(
             className="t-cartao t-texto",
@@ -486,6 +466,8 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
         Output("t-pronto", "data"),
         Input("t-titulo", "children"),
     )
+    # Marcar um tipo de fluxo só redesenha após ~2,5 s sem nova marcação (dá para marcar vários de uma vez).
+    esperar_para_aplicar(app, "t-fluxos", "t-fluxos-ok", "t-fluxos-rot")
     meses = mt.meses_das_telas(ds)
     ultima_data = max(ds.sessoes["agendado"].max(), ds.tarefas["termino"].max())
     caches: dict[tuple, dict] = {}
@@ -577,7 +559,7 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
             if isinstance(cd, list):
                 cd = cd[0] if cd else None
             meta = no_update
-            if tela in ("metas", "desvios") and gatilho == "t-g-p" and isinstance(pt.get("y"), str):
+            if tela == "metas" and gatilho == "t-g-p" and isinstance(pt.get("y"), str):
                 curto = pt["y"].strip()
                 meta = next((k for k, i in INDICADORES.items() if i.curto == curto), no_update)
             if isinstance(cd, str) and cd.startswith("ciclo:"):
@@ -635,7 +617,7 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
         Input("t-ciclo", "data"),
         Input("t-meta", "data"),
         Input("t-alt", "data"),
-        Input("t-fluxos", "value"),
+        Input("t-fluxos-ok", "data"),
         Input("t-ciclo-fluxo", "value"),
     )
     def desenhar(pathname, mes_iso, ciclo, meta_sel, alt, fluxos, fluxo_ciclo):
@@ -727,7 +709,7 @@ def criar_app_telas(server: Flask, settings: Settings, ds: Dataset, assets_folde
             tela.nome,
             tela.pergunta,
             botoes_mes,
-            esconde if tela.usa_ciclo or tela.especial else mostra,
+            esconde if tela.usa_ciclo or tela.especial not in (None, "perguntas") else mostra,  # perguntas usa o mês
             mostra if tela.usa_ciclo else esconde,
             ops_ciclo if tela.usa_ciclo else no_update,
             ciclo if tela.usa_ciclo else no_update,

@@ -21,7 +21,7 @@ from rt_dash.app import ajuda
 from rt_dash.app import visoes as vs
 from rt_dash.app.blocos import grade, modal_apresentacao, opcoes_menu
 from rt_dash.app.carga import CargaSobDemanda
-from rt_dash.app.components import FILTROS, NOMES_FILTRO, menu_lateral
+from rt_dash.app.components import FILTROS, NOMES_FILTRO, esperar_para_aplicar, menu_lateral
 from rt_dash.app.context import AppContext
 from rt_dash.app.pages import (
     analise_multidimensional,
@@ -103,6 +103,7 @@ def criar_app(settings: Settings, ds: Dataset) -> Dash:
             html.A("Pular para o conteúdo principal", href="#conteudo", className="pular-link"),
             dcc.Location(id="url", refresh=False),
             dcc.Store(id="store-filtros"),
+            dcc.Store(id="f-fluxo-ok", data=[]),  # filtro de fluxo aplicado (f-fluxo após a espera)
             dcc.Store(id="store-selecao", data={}),
             dcc.Store(id="store-plano"),
             dcc.Store(id="a11y-aplicado"),
@@ -343,12 +344,14 @@ def _registrar_estado(app: Dash, contexto: AppContext) -> None:
     )
 
     ultimo = len(contexto.meses) - 1
+    # Marcar um tipo de fluxo só refiltra após ~2,5 s sem nova marcação (dá para marcar vários de uma vez).
+    esperar_para_aplicar(app, "f-fluxo", "f-fluxo-ok", "fg-fluxo")
 
     @app.callback(
         Output("store-filtros", "data"),
         Input("f-periodo-ini", "value"),
         Input("f-periodo-fim", "value"),
-        Input("f-fluxo", "value"),
+        Input("f-fluxo-ok", "data"),
         Input("f-sitio", "value"),
         Input("f-internado", "value"),
     )
@@ -364,6 +367,7 @@ def _registrar_estado(app: Dash, contexto: AppContext) -> None:
         Output("f-fluxo", "value"),
         Output("f-sitio", "value"),
         Output("f-internado", "value"),
+        Output("f-fluxo-ok", "data", allow_duplicate=True),  # limpar/remover aplica na hora, sem a espera
         Input("f-limpar", "n_clicks"),
         Input({"type": "remover-filtro", "campo": ALL, "valor": ALL}, "n_clicks"),
         State("store-filtros", "data"),
@@ -372,21 +376,23 @@ def _registrar_estado(app: Dash, contexto: AppContext) -> None:
     def limpar_ou_remover(_limpar, remocoes, estado):
         disparos = dash_ctx.triggered_prop_ids
         if "f-limpar.n_clicks" in disparos:
-            return 0, ultimo, [], [], ""
+            return 0, ultimo, [], [], "", []
         # Só vale o ✕ realmente clicado (botões recém-criados chegam com n_clicks = 0).
         clicados = [t for t in dash_ctx.triggered if t["value"] and "remover-filtro" in t["prop_id"]]
         if not clicados:
-            return (no_update,) * 5
+            return (no_update,) * 6
         gatilho = json.loads(clicados[0]["prop_id"].rsplit(".", 1)[0])
         estado = estado or {}
         campo, valor = gatilho["campo"], gatilho["valor"]
         if campo == "periodo":
-            return 0, ultimo, no_update, no_update, no_update
+            return 0, ultimo, no_update, no_update, no_update, no_update
         if campo == "fluxo":
-            return no_update, no_update, [f for f in estado.get("fluxos", []) if f != valor], no_update, no_update
+            fluxos = [f for f in estado.get("fluxos", []) if f != valor]
+            return no_update, no_update, fluxos, no_update, no_update, fluxos
         if campo == "sitio":
-            return no_update, no_update, no_update, [x for x in estado.get("sitios", []) if x != valor], no_update
-        return no_update, no_update, no_update, no_update, ""
+            sitios = [x for x in estado.get("sitios", []) if x != valor]
+            return no_update, no_update, no_update, sitios, no_update, no_update
+        return no_update, no_update, no_update, no_update, "", no_update
 
     @app.callback(
         Output("f-fluxo-resumo", "children"),

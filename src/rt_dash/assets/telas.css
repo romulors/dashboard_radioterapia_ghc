@@ -230,3 +230,10 @@ a { color: inherit; }
 .t-dados-grade { flex: 1 1 auto; min-height: 0; --ag-font-size: 12px; --ag-font-family: inherit;
   --ag-header-background-color: #E8F0EE; --ag-header-text-color: var(--t-verde); --ag-active-color: #006E77; }
 .t-dados-grade .t-col-derivada .ag-header-cell-text { font-style: italic; font-weight: 500; }
+
+/* Filtro de fluxo: aviso durante a espera antes de redesenhar (components.esperar_para_aplicar). */
+#t-fluxos-rot.rt-aguardando::after {
+  content: " · aplicando…";
+  font-weight: 400;
+  opacity: 0.8;
+}

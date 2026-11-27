@@ -624,3 +624,10 @@ body.menu-recolhido .menu-contraste { display: none; }
 .menu-topo { gap: 6px; padding-left: 10px; }
 .menu-logo { height: 26px; }
 .menu-marca-titulo { overflow: hidden; }
+
+/* Filtro de fluxo: aviso durante a espera antes de refiltrar (components.esperar_para_aplicar). */
+#fg-fluxo.rt-aguardando .filtro-rotulo::after {
+  content: " · aplicando…";
+  font-weight: 400;
+  opacity: 0.8;
+}

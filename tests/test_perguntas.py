@@ -47,6 +47,9 @@ def test_tela_monta_em_todos_os_meses(tarefas, consultas, settings):
         sel = pg.escolhida_padrao(resp)
         assert f'"data-detalhe": "{sel}"' in texto
         assert texto.count('"tp-detalhe"') == len(pg.PERGUNTAS)
+        # a pergunta visível é marcada só no navegador; marcas do servidor se misturariam no redesenho do React
+        assert '"hidden"' not in texto and "aria-pressed" not in texto
+        assert f'"data-padrao": "{sel}"' in texto
 
 
 def test_rota_da_tela(tarefas, consultas, settings):

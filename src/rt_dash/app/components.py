@@ -7,11 +7,51 @@ import inspect
 import json
 
 import dash_bootstrap_components as dbc
-from dash import dcc, html
+from dash import Input, Output, State, dcc, html
 
 from rt_dash.app.ajuda import calculo, meta_e_tolerancia
 from rt_dash.domain.activities import FLUXOS_FILTRO
 from rt_dash.viz import theme as t
+
+# Espera depois da última marcação no filtro de fluxo antes de redesenhar: dá tempo de marcar várias opções.
+ESPERA_FLUXO_MS = 2500
+
+_JS_ESPERA = """
+function (valor, aplicado) {
+  var nada = window.dash_clientside.no_update;
+  var w = (window.rtEspera = window.rtEspera || {});
+  var n = (w["%(saida)s"] = (w["%(saida)s"] || 0) + 1);
+  var marca = document.getElementById("%(marca)s");
+  var ordenar = function (v) { return JSON.stringify((v || []).slice().sort()); };
+  if (ordenar(valor) === ordenar(aplicado)) {
+    if (marca) marca.classList.remove("rt-aguardando");
+    return nada;
+  }
+  if (marca) marca.classList.add("rt-aguardando");
+  return new Promise(function (pronto) {
+    window.setTimeout(function () {
+      if (n !== w["%(saida)s"]) { pronto(nada); return; }  // houve outra marcação: espera de novo
+      if (marca) marca.classList.remove("rt-aguardando");
+      pronto(valor || []);
+    }, %(ms)d);
+  });
+}
+"""
+
+
+def esperar_para_aplicar(app, entrada: str, saida: str, marca: str, ms: int = ESPERA_FLUXO_MS) -> None:
+    """Copia `entrada.value` para o Store `saida` só depois de `ms` sem novas mudanças (no navegador).
+
+    Enquanto espera, o elemento `marca` recebe a classe `rt-aguardando` (CSS mostra "aplicando…"). Os gráficos
+    devem depender de `saida`, não da caixa de seleção.
+    """
+    app.clientside_callback(
+        _JS_ESPERA % {"saida": saida, "marca": marca, "ms": ms},
+        Output(saida, "data"),
+        Input(entrada, "value"),
+        State(saida, "data"),
+        prevent_initial_call=True,
+    )
 
 
 def botao_acessibilidade() -> html.Button:
