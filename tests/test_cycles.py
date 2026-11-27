@@ -69,3 +69,80 @@ def test_recepcao_vai_para_o_proximo_ciclo_e_resto_antigo_sai(tarefas):
     b = j[j["paciente_id"] == "B"]
     assert "Revisar CQ do Plano" not in set(b["atividade"])
     assert b.loc[b["atividade"] == "Confirmar Cadastro Paciente", "ciclo"].item() == 2
+
+
+def test_importacao_espera_desde_a_tomografia(tarefas):
+    rec, sim, pla = "2 - Recepção", "3 - Simulacao", "4 - Planejamento"
+    extra = pd.DataFrame(
+        [
+            {
+                "linha": 20,
+                "paciente_id": "C",
+                "atividade": "Marcar Reserva de Horário",
+                "categoria": rec,
+                "status": "Concluído",
+                "usuario": "u",
+                "vencimento": pd.NaT,
+                "inicio": pd.Timestamp("2026-03-02 08:00"),
+                "termino": pd.Timestamp("2026-03-02 08:05"),
+            },
+            {
+                "linha": 21,
+                "paciente_id": "C",
+                "atividade": "Tomografia Internado - 9. Urgência",
+                "categoria": sim,
+                "status": "Concluído",
+                "usuario": "u",
+                "vencimento": pd.NaT,
+                "inicio": pd.Timestamp("2026-03-06 14:00"),
+                "termino": pd.Timestamp("2026-03-06 14:30"),
+            },
+            {
+                "linha": 22,
+                "paciente_id": "C",
+                "atividade": "Importar TC e Fusao",
+                "categoria": pla,
+                "status": "Concluído",
+                "usuario": "u",
+                "vencimento": pd.NaT,
+                "inicio": pd.Timestamp("2026-03-07 09:30"),
+                "termino": pd.Timestamp("2026-03-07 09:40"),
+            },
+        ]
+    )
+    j = construir_jornada(pd.concat([tarefas, extra], ignore_index=True)).set_index(["ciclo_id", "atividade"])
+    imp = j.loc[("C-1", "Importar TC e Fusao")]
+    assert imp["espera_min"] == pytest.approx(19 * 60)  # desde o fim da tomografia, não da recepção
+    assert imp["tempo_etapa_min"] == pytest.approx(19 * 60 + 10)
+    # sem tomografia registrada (paciente A): espera indefinida; recepção → importação fica à parte
+    a = j.loc[("A-1", "Importar TC e Fusao")]
+    assert pd.isna(a["espera_min"])
+    assert a["espera_recepcao_min"] == pytest.approx(2 * 24 * 60 + 60)
+    assert a["tempo_etapa_min"] == pytest.approx(10)
+
+
+def test_espera_segue_a_precedencia_do_fluxo():
+    from tests.conftest import _t
+
+    pla, pre, qc = "4 - Planejamento", "5 - Pre-Tratamento", "8 - Controle de Qualidade"
+    tarefas = pd.DataFrame(
+        [
+            _t(1, "D", "Importar TC e Fusao", pla, "2026-01-05 08:00", "2026-01-05 08:10"),
+            # Prioridade: OAR e PTV em paralelo, os dois dependem da importação
+            _t(2, "D", "Contorno de OAR Prioridade", pla, "2026-01-05 09:00", "2026-01-05 12:00"),
+            _t(3, "D", "Contorno do PTV Prioridade", pla, "2026-01-05 13:00", "2026-01-05 14:00"),
+            _t(4, "D", "Preparar a ficha - Prioridade", pre, "2026-01-06 08:00", "2026-01-06 08:00"),
+            _t(5, "D", "Agendar CQ do Plano", qc, "2026-01-06 08:30", "2026-01-06 08:30"),
+            # Revisão do Plano depende da ficha, não do agendamento do CQ que veio antes dela
+            _t(6, "D", "Revisão do Plano", pre, "2026-01-06 10:00", "2026-01-06 10:10"),
+            # ajuste de plano abre um fluxo próprio; a aprovação dele conta a partir do ajuste
+            _t(7, "D", "Ajustar Plano", pla, "2026-01-20 08:00", "2026-01-20 09:00"),
+            _t(8, "D", "Aprovação Replanejamento", pla, "2026-01-20 11:00", "2026-01-20 11:05"),
+        ]
+    )
+    j = construir_jornada(tarefas).set_index("atividade")
+    assert j.loc["Contorno do PTV Prioridade", "espera_min"] == pytest.approx(5 * 60 - 10)
+    assert j.loc["Revisão do Plano", "espera_min"] == pytest.approx(120)
+    assert pd.isna(j.loc["Ajustar Plano", "espera_min"])
+    assert j.loc["Ajustar Plano", "tempo_etapa_min"] == pytest.approx(60)
+    assert j.loc["Aprovação Replanejamento", "espera_min"] == pytest.approx(120)

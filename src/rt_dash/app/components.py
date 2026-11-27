@@ -1,14 +1,16 @@
-"""Componentes visuais reutilizáveis (cabeçalho, filtros, cartões)."""
+"""Componentes visuais reutilizáveis (menu lateral, filtros, cartões)."""
 
 from __future__ import annotations
 
+import base64
 import inspect
+import json
 
 import dash_bootstrap_components as dbc
 from dash import dcc, html
 
 from rt_dash.app.ajuda import calculo, meta_e_tolerancia
-from rt_dash.domain.activities import TIPOS_FLUXO
+from rt_dash.domain.activities import FLUXOS_FILTRO
 from rt_dash.viz import theme as t
 
 
@@ -30,90 +32,74 @@ _SEM_CAIXA_NUMERICA = (
 )
 
 
-def cabecalho() -> html.Header:
-    return html.Header(
-        className="ghc-header",
-        children=[
-            html.Div(
-                className="ghc-marca",
-                children=html.Img(
-                    src="/assets/ghc_logo.png",
-                    alt="GHC · 100% SUS · Grupo Hospitalar Conceição",
-                    className="ghc-logo-img",
-                ),
-            ),
-            html.Div(
-                className="ghc-titulo",
-                children=[
-                    html.H1("Indicadores Radioterapia"),
-                    html.Span("Fluxo de planejamento e tratamento · Fonte: Sistema Aria", className="ghc-sub"),
-                ],
-            ),
-            html.Div(
-                className="ghc-acessibilidade",
-                children=[
-                    dbc.Switch(
-                        id="a11y-contraste",
-                        label="Alto contraste",
-                        value=False,
-                        persistence=True,
-                        persistence_type="local",
-                        className="switch-contraste",
-                    ),
-                ],
-            ),
-        ],
-    )
+# Navegação: abas da visualização em ordem, com ícone (assets/icones/nav_*.svg).
+FILTROS = ("periodo", "fluxo", "sitio", "atendimento", "destaque")
+NOMES_FILTRO = {
+    "periodo": "Período",
+    "fluxo": "Fluxo",
+    "sitio": "Sítio",
+    "atendimento": "Atendimento",
+    "destaque": "Mês em destaque",
+}
 
 
-def _rotulo_filtro(texto: str) -> html.Span:
+def _rotulo_filtro(texto: str, alvo: str | None = None):
+    if alvo:
+        return html.Label(texto, htmlFor=alvo, className="filtro-rotulo")
     return html.Span(texto, className="filtro-rotulo")
 
 
-def _menu_checklist(id_: str, nome: str, opcoes: list[str]) -> dbc.DropdownMenu:
-    """Menu suspenso com caixas de seleção (o rótulo do botão mostra o que está marcado)."""
-    return dbc.DropdownMenu(
-        id=f"{id_}-menu",
-        label=[html.Span(f"{nome}: ", className="visually-hidden"), "Todos"],
-        children=[
+def _lista_marcavel(id_: str, nome: str, opcoes: list[str]) -> html.Details:
+    """Caixas de seleção que abrem dentro do próprio menu (o resumo mostra o que está marcado)."""
+    return html.Details(
+        [
+            html.Summary(
+                [html.Span(f"{nome}: ", className="visually-hidden"), html.Span("Todos", className="menu-texto")],
+                id=f"{id_}-resumo",
+                className="lista-resumo",
+            ),
             dbc.Checklist(
                 id=id_,
                 options=[{"label": o, "value": o} for o in opcoes],
                 value=[],
                 className="menu-checklist",
                 inputClassName="form-check-input",
-            )
+            ),
         ],
-        color="light",
-        className="menu-filtro",
-        toggleClassName="menu-filtro-botao",
+        id=f"{id_}-menu",
+        className="lista-marcavel",
     )
 
 
-def barra_filtros(meses, sitios) -> html.Div:
-    """Barra compacta (alternativa A): uma linha de controles da mesma altura e, abaixo, a faixa com os filtros
-    ativos (cada um removível) e a seleção atual."""
+def linha_menu(rotulo: str, controle, alvo: str | None = None, id_: str | None = None, **attrs) -> html.Div:
+    """Linha compacta do menu: rótulo à esquerda e controle à direita (uma linha de ~34 px)."""
+    texto = (
+        html.Label(rotulo, htmlFor=alvo, className="filtro-rotulo")
+        if alvo
+        else html.Span(rotulo, className="filtro-rotulo")
+    )
+    extra = {"id": id_} if id_ else {}
+    attrs.setdefault("className", "menu-linha")
+    return html.Div([texto, html.Div(controle, className="menu-controle")], **extra, **attrs)
+
+
+def _filtros(meses, sitios) -> list:
     from rt_dash.viz.theme import rotulo_mes
 
     opcoes_mes = [{"label": rotulo_mes(m), "value": i} for i, m in enumerate(meses)]
     opcoes_destaque = [{"label": rotulo_mes(m), "value": m.strftime("%Y-%m")} for m in meses]
-    separador = html.Span(className="filtro-sep", **{"aria-hidden": "true"})
-    barra = html.Div(
-        className="barra-filtros barra-compacta",
-        role="search",
-        **{"aria-label": "Filtros do painel"},
-        children=[
+    return [
+        linha_menu(
+            "Período",
             html.Div(
-                className="filtro-grupo",
-                children=[
-                    html.Label("Período", htmlFor="f-periodo-ini", className="filtro-rotulo"),
+                [
                     dcc.Dropdown(
                         id="f-periodo-ini",
                         options=opcoes_mes,
                         value=0,
                         clearable=False,
                         searchable=False,
-                        className="dd-filtro dd-mes",
+                        className="dd-filtro",
                     ),
                     html.Label("até", htmlFor="f-periodo-fim", className="filtro-ate"),
                     dcc.Dropdown(
@@ -122,68 +108,150 @@ def barra_filtros(meses, sitios) -> html.Div:
                         value=len(meses) - 1,
                         clearable=False,
                         searchable=False,
-                        className="dd-filtro dd-mes",
+                        className="dd-filtro",
                     ),
                 ],
+                className="periodo-linha",
             ),
-            separador,
-            html.Div(
-                className="filtro-grupo",
-                children=[_rotulo_filtro("Fluxo"), _menu_checklist("f-fluxo", "Fluxo", TIPOS_FLUXO)],
-            ),
-            html.Div(
-                className="filtro-grupo",
-                children=[_rotulo_filtro("Sítio"), _menu_checklist("f-sitio", "Sítio", sitios)],
-            ),
-            separador,
-            html.Div(
-                className="filtro-grupo",
-                role="radiogroup",
-                **{"aria-label": "Atendimento"},
-                children=[
-                    _rotulo_filtro("Atendimento"),
-                    dbc.RadioItems(
-                        id="f-internado",
-                        options=[
-                            {"label": "Todos", "value": ""},
-                            {"label": "Ambulatorial", "value": "ambulatorial"},
-                            {"label": "Internado", "value": "internado"},
-                        ],
-                        value="",
-                        inline=True,
-                        className="segmentado",
-                        inputClassName="btn-check",
-                        labelClassName="segmento",
-                        labelCheckedClassName="segmento-ativo",
-                    ),
+            alvo="f-periodo-ini",
+            id_="fg-periodo",
+            className="menu-linha menu-linha-empilhada",
+        ),
+        linha_menu("Fluxo", _lista_marcavel("f-fluxo", "Fluxo", FLUXOS_FILTRO), id_="fg-fluxo"),
+        linha_menu("Sítio", _lista_marcavel("f-sitio", "Sítio", sitios), id_="fg-sitio"),
+        linha_menu(
+            "Atendimento",
+            dcc.Dropdown(
+                id="f-internado",
+                options=[
+                    {"label": "Todos", "value": ""},
+                    {"label": "Ambulatorial", "value": "ambulatorial"},
+                    {"label": "Internado", "value": "internado"},
                 ],
+                value="",
+                clearable=False,
+                searchable=False,
+                className="dd-filtro",
             ),
-            html.Div(
-                className="filtro-grupo ms-auto",
-                children=[
-                    html.Label("Mês em destaque", htmlFor="f-mes-destaque", className="filtro-rotulo"),
-                    dcc.Dropdown(
-                        id="f-mes-destaque",
-                        options=opcoes_destaque,
-                        placeholder="Nenhum",
-                        searchable=False,
-                        className="dd-filtro dd-mes",
-                    ),
-                ],
+            alvo="f-internado",
+            id_="fg-atendimento",
+        ),
+        linha_menu(
+            "Mês em destaque",
+            dcc.Dropdown(
+                id="f-mes-destaque",
+                options=opcoes_destaque,
+                placeholder="Nenhum",
+                searchable=False,
+                className="dd-filtro",
+            ),
+            alvo="f-mes-destaque",
+            id_="fg-destaque",
+        ),
+    ]
+
+
+def _nav(visao) -> html.Ul:
+    return html.Ul(
+        [
+            html.Li(
+                html.Button(
+                    [_icone(aba.icone), html.Span(aba.rotulo, className="nav-rotulo")],
+                    id={"type": "nav-aba", "aba": aba.id},
+                    type="button",
+                    className="nav-item",
+                    title=aba.rotulo,
+                    n_clicks=0,
+                )
+            )
+            for aba in visao.abas
+        ],
+        id=f"nav-{visao.id}",
+        className="nav-lista",
+        style={"display": "none"},
+    )
+
+
+def menu_lateral(meses, sitios, visoes: dict, visao_inicial: str, opcoes: dict[str, list]) -> html.Aside:
+    """Menu lateral compacto (cabe sem rolagem numa janela de 1366 × 768): marca numa linha, a escolha da visão, as
+    abas da visão e a seção "Filtros" com uma linha por filtro (rótulo ao lado do controle), seguida das opções que
+    valem para a aba aberta. Filtros ativos e "Limpar tudo" ficam no topo do conteúdo. Recolhe para uma faixa de
+    ícones (assets/menu.js guarda a escolha). O alto contraste fica na linha da marca."""
+    escolha = html.Div(
+        [
+            html.Label("Visão", htmlFor="visao", className="menu-visao-rotulo"),
+            dcc.Dropdown(
+                id="visao",
+                options=[{"label": v.nome, "value": v.id, "title": v.descricao} for v in visoes.values()],
+                value=visao_inicial,
+                clearable=False,
+                searchable=False,
+                persistence=True,
+                persistence_type="local",
+                className="dd-visao",
             ),
         ],
+        className="menu-visao",
+        title="Fluxo de valor: por etapa do caminho do paciente · Por atores: por nível de decisão · "
+        "Gestão mensal: reunião de resultados (PDCA)",
     )
-    faixa = html.Div(
-        className="faixa-ativos",
+    navegacao = html.Nav(
+        [_nav(v) for v in visoes.values()],
+        className="menu-nav",
+        **{"aria-label": "Abas da visão"},
+    )
+    grupos_opcoes = [
+        html.Div(filhos, id=f"opc-{grupo}", className="menu-opcoes-grupo", style={"display": "none"})
+        for grupo, filhos in opcoes.items()
+    ]
+    filtros = html.Section(
+        [
+            html.H2([_icone("filtro"), html.Span("Filtros", className="nav-rotulo")], className="menu-titulo"),
+            html.P(id="filtros-aviso", className="filtros-aviso", role="status", **{"aria-live": "polite"}),
+            html.Div(_filtros(meses, sitios), className="menu-filtros", role="search", **{"aria-label": "Filtros"}),
+            *grupos_opcoes,
+        ],
+        className="menu-secao menu-secao-filtros",
+        **{"aria-label": "Filtros e opções da aba"},
+    )
+    return html.Aside(
+        id="menu-lateral",
+        className="menu-lateral",
+        **{"aria-label": "Menu do painel"},
         children=[
-            html.Span("Filtros ativos:", className="faixa-rotulo"),
-            html.Div(id="filtros-ativos", className="faixa-tags", role="status", **{"aria-live": "polite"}),
-            html.Div(id="chips-selecao", className="faixa-tags", role="status", **{"aria-live": "polite"}),
-            html.Button("Limpar seleção", id="limpar-selecao", type="button", className="link-limpar"),
-            html.Button("Limpar tudo", id="f-limpar", type="button", className="link-limpar ms-auto"),
+            html.Div(
+                [
+                    html.Img(src="/assets/ghc_logo.png", alt="GHC · 100% SUS", className="menu-logo"),
+                    html.Span("Indicadores Radioterapia", className="menu-marca-titulo"),
+                    html.Div(
+                        [
+                            dbc.Switch(
+                                id="a11y-contraste",
+                                label=html.Span("Alto contraste", className="visually-hidden"),
+                                value=False,
+                                persistence=True,
+                                persistence_type="local",
+                                className="switch-contraste",
+                            ),
+                        ],
+                        className="menu-contraste",
+                        title="Alto contraste (◐)",
+                    ),
+                    html.Button(
+                        _icone("recolher"),
+                        id="menu-recolher",
+                        type="button",
+                        className="menu-recolher",
+                        title="Recolher menu",
+                        **{"aria-label": "Recolher menu", "aria-expanded": "true", "aria-controls": "menu-lateral"},
+                    ),
+                ],
+                className="menu-topo",
+            ),
+            escolha,
+            html.Div([navegacao, filtros], className="menu-corpo"),
         ],
     )
-    return html.Div([barra, faixa], className="filtros-fixos")
 
 
 def _controles_do_grafico(conteudo) -> tuple[html.Div | None, html.Div | None]:
@@ -237,24 +305,33 @@ def _icone(nome: str) -> html.Span:
     return html.Span(className=f"icone icone-{nome}", **{"aria-hidden": "true"})
 
 
-def _dica(alvo: str, conteudo, posicao: str = "bottom", classe: str = "") -> dbc.Tooltip:
-    return dbc.Tooltip(
-        conteudo, target=alvo, placement=posicao, trigger="hover focus", className=f"ajuda-tooltip {classe}".strip()
-    )
-
-
-def _conteudo_info(id_: str) -> list:
+def _conteudo_info(id_: str) -> list[list[str]]:
+    """Texto do ⓘ como pares [rótulo, texto]; `assets/dicas.js` monta a dica ao passar o mouse ou focar o botão."""
     partes = []
     texto = calculo(id_)
     if texto:
-        partes.append(html.P([html.Strong("Como é calculado: "), texto]))
+        partes.append(["Como é calculado: ", texto])
     meta = meta_e_tolerancia(id_)
     if meta:
         alvo, tolerancia = meta
-        partes.append(html.P([html.Strong("Meta: "), alvo]))
+        partes.append(["Meta: ", alvo])
         if tolerancia:
-            partes.append(html.P([html.Strong("Tolerância: "), tolerancia]))
-    return partes or [html.P("Sem descrição de cálculo para este gráfico.")]
+            partes.append(["Tolerância: ", tolerancia])
+    return partes or [["", "Sem descrição de cálculo para este gráfico."]]
+
+
+# Figura inicial de todo gráfico: sem eixos, para o Plotly desenhar quase nada até o callback mandar a real.
+FIGURA_VAZIA = {
+    "data": [],
+    "layout": {
+        "xaxis": {"visible": False},
+        "yaxis": {"visible": False},
+        "margin": {"l": 0, "r": 0, "t": 0, "b": 0},
+        "template": None,
+        "paper_bgcolor": "rgba(0,0,0,0)",
+        "plot_bgcolor": "rgba(0,0,0,0)",
+    },
+}
 
 
 def grafico(id_: str, altura: int | None = None, descricao: str = "", alternativas: bool = True) -> html.Figure:
@@ -269,20 +346,19 @@ def grafico(id_: str, altura: int | None = None, descricao: str = "", alternativ
     alternativas = alternativas and id_ not in SEM_ALTERNATIVAS
     info = html.Div(
         [
+            # As dicas (ⓘ, alternar, expandir) são montadas por assets/dicas.js a partir de data-dica: antes eram
+            # três dbc.Tooltip por gráfico (171 na página, com ~800 componentes), um peso grande na carga.
             html.Button(
                 _icone("info"),
                 id=f"{id_}-info",
                 type="button",
                 className="grafico-btn grafico-info",
-                **{"aria-label": "Como é calculado, meta e tolerância", "aria-describedby": f"{id_}-info-texto"},
-            ),
-            dbc.Tooltip(
-                _conteudo_info(id_),
-                id=f"{id_}-info-texto",
-                target=f"{id_}-info",
-                placement="bottom-start",
-                trigger="hover focus",
-                className="ajuda-tooltip tooltip-info",
+                **{
+                    "aria-label": "Como é calculado, meta e tolerância",
+                    "data-dica": json.dumps(_conteudo_info(id_), ensure_ascii=False),
+                    "data-dica-classe": "tooltip-info",
+                    "data-dica-lado": "inicio",
+                },
             ),
         ],
         className="grafico-cab-info",
@@ -302,11 +378,11 @@ def grafico(id_: str, altura: int | None = None, descricao: str = "", alternativ
                 type="button",
                 className="grafico-btn grafico-alternar",
                 disabled=not alternativas,
-                **{"data-grafico": id_, "aria-label": "Alternar visualização: mesmos dados em outro tipo de gráfico"},
-            ),
-            _dica(
-                f"{id_}-alternar",
-                [html.Strong("Alternar visualização: "), "mostra os mesmos dados em outro tipo de gráfico."],
+                **{
+                    "data-grafico": id_,
+                    "aria-label": "Alternar visualização: mesmos dados em outro tipo de gráfico",
+                    "data-dica-tipo": "alternar",
+                },
             ),
             html.Button(
                 _icone("expandir"),
@@ -317,21 +393,8 @@ def grafico(id_: str, altura: int | None = None, descricao: str = "", alternativ
                     "data-grafico": id_,
                     "aria-label": "Expandir gráfico para a largura total da tela",
                     "aria-expanded": "false",
+                    "data-dica-tipo": "expandir",
                 },
-            ),
-            _dica(
-                f"{id_}-expandir",
-                [
-                    html.Span(
-                        [html.Strong("Expandir: "), "mostra só este gráfico, na largura total da tela."],
-                        className="dica-expandir",
-                    ),
-                    html.Span(
-                        [html.Strong("Recolher: "), "volta ao painel (ou tecle Esc)."], className="dica-recolher"
-                    ),
-                ],
-                posicao="bottom-end",
-                classe="tooltip-expandir",
             ),
         ],
         className="grafico-cab-acoes",
@@ -342,21 +405,21 @@ def grafico(id_: str, altura: int | None = None, descricao: str = "", alternativ
         children=[
             info,
             acoes,
-            dcc.Loading(
-                dcc.Graph(
-                    id=id_,
-                    style=estilo,
-                    config={
-                        "displaylogo": False,
-                        "locale": "pt-BR",
-                        # Seleção por caixa e laço ficam (só aparecem em gráficos de pontos); o Plotly as esconde
-                        # nos demais tipos.
-                        "modeBarButtonsToRemove": ["autoScale2d"],
-                        "toImageButtonOptions": {"format": "png", "scale": 2},
-                    },
-                ),
-                type="dot",
-                color=t.GHC_PETROLEO,
+            # Sem dcc.Loading: o Dash já marca o gráfico com data-dash-is-loading durante o cálculo, e o style.css
+            # mostra o indicador de carregamento por CSS (57 dcc.Loading pesavam em cada atualização da página).
+            dcc.Graph(
+                id=id_,
+                style=estilo,
+                # Figura vazia sem eixos: o Plotly não mede rótulos nem desenha grade nos gráficos ainda não calculados.
+                figure=FIGURA_VAZIA,
+                config={
+                    "displaylogo": False,
+                    "locale": "pt-BR",
+                    # Seleção por caixa e laço ficam (só aparecem em gráficos de pontos); o Plotly as esconde
+                    # nos demais tipos.
+                    "modeBarButtonsToRemove": ["autoScale2d"],
+                    "toImageButtonOptions": {"format": "png", "scale": 2},
+                },
             ),
             html.Figcaption(descricao or "Carregando gráfico…", id=f"{id_}-alt", className="grafico-alt"),
             html.Details(
@@ -408,4 +471,33 @@ def seletor_unidade(id_: str, valor: str = "h") -> dbc.RadioItems:
         inputClassName="btn-check",
         labelClassName="chip",
         labelCheckedClassName="chip-ativo",
+    )
+
+
+def minigrafico(df, largura: int = 160, altura: int = 48, rotulo: str = "") -> html.Img:
+    """Minitendência (série mensal) como SVG embutido. Substitui um gráfico Plotly estático por item: as tabelas de
+    KPIs e da Gestão mensal tinham 28 deles, cada um com custo de montagem no servidor e de desenho no navegador."""
+    total = df.groupby("mes")["valor"].sum().sort_index() if not df.empty else []
+    v = [float(x) for x in total if x == x] if len(total) else []
+    if len(v) < 2:
+        svg = f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {largura} {altura}"/>'
+    else:
+        lo, hi = min(v), max(v)
+        r = (hi - lo) or 1
+        m = 5
+        pts = " ".join(
+            f"{m + i * (largura - 2 * m) / (len(v) - 1):.1f},{altura - m - (x - lo) / r * (altura - 2 * m):.1f}"
+            for i, x in enumerate(v)
+        )
+        ux, uy = pts.split(" ")[-1].split(",")
+        svg = (
+            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {largura} {altura}">'
+            f'<polyline fill="none" stroke="{t.GHC_PETROLEO}" stroke-width="2" stroke-linejoin="round" points="{pts}"/>'
+            f'<circle cx="{ux}" cy="{uy}" r="4" fill="{t.GHC_VERDE}"/></svg>'
+        )
+    return html.Img(
+        src="data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode(),
+        alt=rotulo,
+        className="sparkline",
+        style={"width": f"{largura}px", "height": f"{altura}px", "maxWidth": "100%"},
     )

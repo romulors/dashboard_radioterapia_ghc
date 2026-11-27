@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass, field
 from functools import lru_cache
+from typing import Any
 
 import pandas as pd
 
@@ -18,6 +19,7 @@ class AppContext:
     settings: Settings
     ds: Dataset
     _cache: dict = field(default_factory=dict, repr=False)
+    carga: Any = field(default=None, repr=False)  # CargaSobDemanda, criada em main.criar_app
 
     def __post_init__(self) -> None:
         self.meses = self.ds.meses

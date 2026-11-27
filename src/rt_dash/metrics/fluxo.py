@@ -74,8 +74,12 @@ def idade_ciclos_abertos(ciclos: pd.DataFrame, referencia: pd.Timestamp | None =
 def fluxo_valor_por_etapa(jornada: pd.DataFrame) -> pd.DataFrame:
     """Mediana, entre ciclos, do tempo de espera e de execução somados em cada etapa (horas)."""
     j = jornada.copy()
-    # A espera antes de "Importar TC e Fusao" é a espera pela tomografia de simulação: conta na Simulação.
-    j["etapa"] = j["etapa"].astype(object).where(j["atividade_generica"] != "Importar TC e Fusao", "Simulação")
+    # A espera pela tomografia de simulação conta na Simulação: sem o exame registrado, é o intervalo da recepção até
+    # a importação da TC (a espera da própria importação, medida desde a tomografia, fica indefinida).
+    importacao = j["atividade_generica"] == "Importar TC e Fusao"
+    if "espera_recepcao_min" in j:
+        j["espera_min"] = j["espera_min"].where(~importacao | j["espera_min"].notna(), j["espera_recepcao_min"])
+    j["etapa"] = j["etapa"].astype(object).where(~importacao, "Simulação")
     j = j[j["etapa"].isin(ETAPAS_FLUXO)]
     if j.empty:
         return pd.DataFrame(columns=["etapa", "espera_h", "execucao_h", "n_ciclos"])
@@ -121,9 +125,7 @@ def pareto_espera(jornada: pd.DataFrame, top: int = 15) -> pd.DataFrame:
     if j.empty:
         return pd.DataFrame(columns=["atividade", "horas", "pct_acumulado"])
     total = (j["espera_min"].clip(lower=0) / 60).groupby(j["atividade_generica"], observed=True).sum()
-    total = total.sort_values(ascending=False).rename(
-        index={"Importar TC e Fusao": "Importar TC e Fusao (inclui espera pela TC)"}
-    )
+    total = total.sort_values(ascending=False)
     acumulado = total.cumsum() / total.sum() if total.sum() else total * 0
     return (
         pd.DataFrame({"atividade": total.index, "horas": total.to_numpy(), "pct_acumulado": acumulado.to_numpy()})
@@ -184,6 +186,21 @@ TOLERANCIA_LIMITE = 0.10  # metas de limite único: 10% abaixo (quanto maior, me
 TOLERANCIA_FAIXA = 0.05  # metas em faixa: 5% abaixo do mínimo ou acima do máximo
 
 
+def limites_tolerancia(meta, polaridade: str) -> tuple[float, float]:
+    """(mín, máx) da zona de “atenção”: a tolerância do settings.yaml (`tolerancias`) ou, sem ela, a padrão em %."""
+    lo, hi = meta if isinstance(meta, tuple | list) else (meta, meta)
+    tol = getattr(meta, "tolerancia", None)
+    tlo, thi = tol if isinstance(tol, tuple | list) else (tol, tol)  # faixa [mín, máx] ou um limite só
+    if polaridade == "faixa":
+        return (
+            lo * (1 - TOLERANCIA_FAIXA) if tlo is None else tlo,
+            hi * (1 + TOLERANCIA_FAIXA) if thi is None else thi,
+        )
+    if polaridade in ("menor", "abaixo"):
+        return lo, hi * (1 + TOLERANCIA_LIMITE) if thi is None else thi
+    return lo * (1 - TOLERANCIA_LIMITE) if tlo is None else tlo, hi
+
+
 def status_meta(valor: float | None, meta: tuple[float, float] | float | None, polaridade: str) -> tuple[str, str]:
     """Status de um valor frente à meta: (código, texto). Código: ok | atencao | fora | sem_meta.
 
@@ -196,19 +213,20 @@ def status_meta(valor: float | None, meta: tuple[float, float] | float | None, p
     if meta is None:
         return "sem_meta", "Sem meta definida"
     lo, hi = meta if isinstance(meta, tuple | list) else (meta, meta)
+    tlo, thi = limites_tolerancia(meta, polaridade)
     if polaridade in ("menor", "abaixo"):
         if valor < hi or (polaridade == "menor" and valor == hi):
             return "ok", "Dentro da meta"
-        perto = valor <= hi * (1 + TOLERANCIA_LIMITE)
+        perto = valor <= thi
         return ("atencao", "Pouco acima da meta") if perto else ("fora", "Acima da meta")
     if polaridade in ("maior", "acima"):
         if valor > lo or (polaridade == "maior" and valor == lo):
             return "ok", "Dentro da meta"
-        perto = valor >= lo * (1 - TOLERANCIA_LIMITE)
+        perto = valor >= tlo
         return ("atencao", "Pouco abaixo da meta") if perto else ("fora", "Abaixo da meta")
     if lo <= valor <= hi:
         return "ok", "Dentro da meta"
-    perto = lo * (1 - TOLERANCIA_FAIXA) <= valor <= hi * (1 + TOLERANCIA_FAIXA)
+    perto = tlo <= valor <= thi
     texto = "abaixo" if valor < lo else "acima"
     return ("atencao", f"Pouco {texto} da meta") if perto else ("fora", f"{texto.capitalize()} da meta")
 

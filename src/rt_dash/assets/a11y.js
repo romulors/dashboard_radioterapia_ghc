@@ -949,8 +949,19 @@
     if (gd && gd._rtVar) mostrarVariante(gd, gd._rtVar.indice + 1);
   });
 
-  setInterval(ligar, 700);
-  document.addEventListener("DOMContentLoaded", ligar);
+  // Liga os gráficos novos quando o Dash os coloca na página (antes: varredura de todos os gráficos a cada 700 ms).
+  var ligarPendente = null;
+  function agendarLigar() {
+    if (ligarPendente) return;
+    ligarPendente = window.setTimeout(function () { ligarPendente = null; ligar(); }, 150);
+  }
+  function observar() {
+    ligar();
+    new MutationObserver(agendarLigar).observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", observar);
+  else observar();
+  setInterval(ligar, 5000); // rede de segurança, rara
 
   // ------------------------------------------------------------------ API para o callback do interruptor
   window.dash_clientside = window.dash_clientside || {};

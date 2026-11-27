@@ -45,3 +45,10 @@ graphify-out/manifest.json
 
 # --- Claude Code (configuração local) ---
 .claude/settings.local.json
+
+# --- Exportações do Aria com nomes de pacientes (não anonimizadas): ficam só na máquina ---
+Tarefas concluídas e data de vencimento - *.xlsx
+Tempo de aguardo de RT com duração tratamento - *.xlsx
+
+# --- Pacotes temporários trocados com o Claude ---
+outputs_tmp/

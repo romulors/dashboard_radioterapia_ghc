@@ -174,7 +174,9 @@ def instalar_keepalive(
         return {"abas": monitor.abas_vivas()}
 
     tag = f'<script src="{prefixo}{ROTA.lstrip("/")}/cliente.js"></script>'
-    app.index_string = app.index_string.replace("</body>", f"{tag}\n</body>", 1)
+    # O painel clássico e os apps montados no mesmo servidor (telas de indicadores, /telas/) enviam o sinal.
+    for alvo in [app, *getattr(app, "apps_vinculados", [])]:
+        alvo.index_string = alvo.index_string.replace("</body>", f"{tag}\n</body>", 1)
 
     if iniciar_vigia:
         passo = max(1.0, min(5.0, tolerancia_fechar / 3))

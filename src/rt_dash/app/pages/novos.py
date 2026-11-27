@@ -8,9 +8,9 @@ from __future__ import annotations
 import traceback
 
 import pandas as pd
-from dash import Dash, Input, Output, dcc, html
+from dash import Dash, Input, Output, html
 
-from rt_dash.app.components import fmt_num, fmt_pct, status_badge
+from rt_dash.app.components import fmt_num, fmt_pct, minigrafico, status_badge
 from rt_dash.app.context import AppContext
 from rt_dash.metrics import fluxo as fx
 from rt_dash.metrics.monthly import (
@@ -71,7 +71,7 @@ def _texto_meta(meta, polaridade: str, pct: bool) -> str:
 
 
 def registrar(app: Dash, ctx: AppContext) -> None:
-    @app.callback([Output(g, "figure") for g in GRAFICOS], Input("store-filtros", "data"))
+    @ctx.carga.callback([Output(g, "figure") for g in GRAFICOS], Input("store-filtros", "data"))
     def atualizar(estado):
         ds = ctx.dados(estado)
         c = ds.ciclos[ds.ciclos["tem_importacao"]]
@@ -93,7 +93,7 @@ def registrar(app: Dash, ctx: AppContext) -> None:
             _seguro(lambda: nv.ridgeline(c)),
         )
 
-    @app.callback(
+    @ctx.carga.callback(
         Output("sc-tabela", "children"),
         Output("g-sc-ocupacao", "figure"),
         Output("g-sc-prazo", "figure"),
@@ -126,12 +126,7 @@ def registrar(app: Dash, ctx: AppContext) -> None:
             valor = _valor_no_mes(serie, mes)
             codigo, texto = fx.status_meta(valor, meta, pol) if pol != "neutra" else ("sem_meta", "Volume, sem meta")
             valor_txt = fmt_pct(valor) if pct else fmt_num(valor, 1 if "dias" in nome or "min" in nome else 0)
-            spark = dcc.Graph(
-                figure=nv.sparkline(serie),
-                config={"staticPlot": True, "displayModeBar": False},
-                className="sparkline",
-                style={"height": "48px", "width": "160px"},
-            )
+            spark = minigrafico(serie, 160, 48, f"Tendência mensal: {nome}")
             corpo.append(
                 html.Tr(
                     [

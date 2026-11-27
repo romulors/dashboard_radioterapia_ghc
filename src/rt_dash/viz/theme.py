@@ -94,6 +94,26 @@ STATUS = {
     "sem_meta": ("–", TEXTO_SECUNDARIO),
 }
 
+# Telas de indicadores (/telas/): tons de apoio usados pela fábrica viz/graficos.py
+ATENCAO = "#C2AA61"  # perto do limite da meta (preenchimento; o texto usa STATUS["atencao"])
+MARCA_MES = "#E0A100"  # contorno do mês em destaque e ponto final das minigráficos
+CLARO = "#9FD3D3"  # parte de fundo de barras (ex.: comparação)
+ESPERA = "#C9DEDB"  # tempo de espera, contra a execução em PALETA_GRADIENTE[3]
+FAIXA_META = "rgba(3,140,62,0.10)"
+DICA_FUNDO = "#10302A"
+LINHA_DESTAQUE_TABELA = "#FFF6D6"
+CABECALHO_TABELA = "#E8F0EE"
+BRANCO = "#FFFFFF"
+ROTULO_FUNDO = "rgba(255,255,255,0.9)"
+TRANSPARENTE = "rgba(0,0,0,0)"
+SERIE_APAGADA = "#B9C6C3"  # séries não selecionadas
+REFERENCIA = "#D5DDDB"  # barra de referência (ex.: mediana do serviço)
+MARCA_MES_FUNDO = "rgba(224,161,0,0.12)"
+MARCA_MES_FUNDO_FORTE = "rgba(224,161,0,0.15)"
+FAIXA_REFERENCIA = "rgba(3,140,140,0.25)"
+CORES_SESSAO = {"Início": MARCA_MES, "Alta": "#180042", "Sessão": DESTAQUE, "Controle de Qualidade": "#8C5A03"}
+CORES_ENTRADA = {"Entradas": DESTAQUE, "Aprovações": "#8C5A03"}
+
 FONTE = "Inter, 'Segoe UI', Roboto, Arial, sans-serif"
 
 MESES_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"]
@@ -101,6 +121,9 @@ MESES_PT = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out"
 
 def rotulo_mes(ts) -> str:
     return f"{MESES_PT[ts.month - 1]}/{str(ts.year)[2:]}"
+
+
+TEMPLATE = "ghc_pronto"  # plotly_white + ghc, já mesclados
 
 
 def registrar_template() -> None:
@@ -145,4 +168,7 @@ def registrar_template() -> None:
         # Contorno escuro nas barras: garante 3:1 contra o fundo mesmo nas cores claras (WCAG 1.4.11).
         data=dict(bar=[go.Bar(marker_line_width=0.8, marker_line_color="rgba(43,43,43,0.65)")]),
     )
-    pio.templates.default = "plotly_white+ghc"
+    # Mescla plotly_white + ghc uma única vez. Com o default "plotly_white+ghc", o Plotly remesclava e revalidava os
+    # dois templates a cada go.Figure() (~20 ms por figura, 60% do tempo dos callbacks); pré-mesclado custa ~0,5 ms.
+    pio.templates[TEMPLATE] = pio.templates.merge_templates(pio.templates["plotly_white"], pio.templates["ghc"])
+    pio.templates.default = TEMPLATE

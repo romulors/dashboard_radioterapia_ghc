@@ -463,7 +463,7 @@ def cascata_ciclo(ciclo: pd.DataFrame, unidade: str, altura: int = 340) -> go.Fi
         return vazio("Selecione um paciente na lista")
     nome, _ = UNIDADES[unidade]
     c = ciclo.sort_values("ordem")
-    passos = converter(c["tempo_etapa_min"].clip(lower=0), unidade)
+    passos = converter(c["avanco_min"], unidade)
     fig = go.Figure(
         go.Waterfall(
             x=c["ordem"].map("{:02d}".format) + ". " + c["atividade_generica"],

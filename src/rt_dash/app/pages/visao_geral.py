@@ -56,7 +56,7 @@ def _linhas_meta(ctx: AppContext) -> dict[str, tuple[float, str]]:
 def registrar(app: Dash, ctx: AppContext) -> None:
     ids = list(REGISTRO)
 
-    @app.callback(
+    @ctx.carga.callback(
         [Output(f"{i}-valor", "children") for i, _ in KPIS]
         + [Output(f"{i}-nota", "children") for i, _ in KPIS]
         + [Output(f"g-vg-{i}", "figure") for i in ids],
@@ -101,7 +101,7 @@ def registrar(app: Dash, ctx: AppContext) -> None:
         ]
         return (*valores, *notas, *figuras)
 
-    @app.callback(
+    @ctx.carga.callback(
         Output("g-vg-res-novos", "figure"),
         Output("g-vg-res-fluxo", "figure"),
         Output("g-vg-res-turno", "figure"),

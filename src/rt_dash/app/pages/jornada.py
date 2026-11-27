@@ -7,7 +7,7 @@ import dash_ag_grid as dag
 import dash_bootstrap_components as dbc
 from dash import Dash, Input, Output, State, dcc, html
 
-from rt_dash.app.components import cartao, fmt_num, fmt_pct, grafico, kpi, seletor_unidade
+from rt_dash.app.components import cartao, fmt_num, fmt_pct, grafico, kpi, linha_menu, seletor_unidade
 from rt_dash.app.context import AppContext
 from rt_dash.metrics.patient import faixa_referencia, tabela_pacientes
 from rt_dash.viz import figures as fig
@@ -51,6 +51,11 @@ COLUNAS_ATIVIDADES = [
 ]
 
 
+def opcoes(ctx: AppContext) -> list:
+    """Opções da aba Jornada, mostradas no menu lateral."""
+    return [linha_menu("Unidade", seletor_unidade("jo-unidade", "d"))]
+
+
 def layout(ctx: AppContext) -> html.Div:
     return dbc.Row(
         [
@@ -76,7 +81,8 @@ def layout(ctx: AppContext) -> html.Div:
                     ),
                     subtitulo="Clique num paciente para ver a jornada",
                 ),
-                xl=4,
+                xl=5,
+                xxl=4,
             ),
             dbc.Col(
                 [
@@ -93,17 +99,13 @@ def layout(ctx: AppContext) -> html.Div:
                                 labelClassName="chip",
                                 labelCheckedClassName="chip-ativo",
                             ),
-                            html.Div(
-                                [html.Span("Unidade", className="rotulo-controle"), seletor_unidade("jo-unidade", "d")],
-                                className="ms-auto d-flex align-items-center gap-2",
-                            ),
                         ],
                     ),
                     html.Div([kpi(i, t) for i, t in KPIS], className="linha-kpis"),
                     cartao(
                         "Linha do tempo do ciclo",
                         grafico("g-jo-gantt"),
-                        subtitulo="Cinza = espera desde a atividade anterior · vermelho = espera acima do P90 "
+                        subtitulo="Cinza = espera desde a atividade de que depende · vermelho = espera acima do P90 "
                         "da atividade · barra colorida = execução (cor da etapa) · traço = término "
                         "(verde no prazo, vermelho atrasado)",
                     ),
@@ -115,7 +117,7 @@ def layout(ctx: AppContext) -> html.Div:
                                     grafico("g-jo-cascata"),
                                     subtitulo="Espera + execução, em ordem",
                                 ),
-                                lg=6,
+                                xxl=6,
                             ),
                             dbc.Col(
                                 cartao(
@@ -123,7 +125,7 @@ def layout(ctx: AppContext) -> html.Div:
                                     grafico("g-jo-comparacao"),
                                     subtitulo="Dias acumulados desde a importação da TC",
                                 ),
-                                lg=6,
+                                xxl=6,
                             ),
                         ],
                         className="g-3 mt-1",
@@ -144,7 +146,8 @@ def layout(ctx: AppContext) -> html.Div:
                     ),
                     dcc.Store(id="jo-dummy"),
                 ],
-                xl=8,
+                xl=7,
+                xxl=8,
             ),
         ],
         className="g-3",
@@ -152,7 +155,7 @@ def layout(ctx: AppContext) -> html.Div:
 
 
 def registrar(app: Dash, ctx: AppContext) -> None:
-    @app.callback(
+    @ctx.carga.callback(
         Output("grid-jornada", "rowData"),
         Input("store-filtros", "data"),
         Input("store-selecao", "data"),
@@ -204,7 +207,7 @@ def registrar(app: Dash, ctx: AppContext) -> None:
         )
         return opcoes, valor, f"Paciente {paciente}"
 
-    @app.callback(
+    @ctx.carga.callback(
         [Output(f"{i}-valor", "children") for i, _ in KPIS]
         + [Output(f"{i}-nota", "children") for i, _ in KPIS]
         + [

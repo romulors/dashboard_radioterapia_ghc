@@ -25,6 +25,8 @@ rt-dash-etl = "rt_dash.etl:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.5"]
+# Medição de desempenho no navegador (tests/perf/medir_carga.py); depois: python -m playwright install chromium
+perf = ["playwright>=1.45"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

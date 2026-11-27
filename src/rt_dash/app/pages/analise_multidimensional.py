@@ -134,7 +134,7 @@ def _seguro(fn, ds) -> go.Figure:
 
 
 def registrar(app: Dash, ctx: AppContext) -> None:
-    @app.callback(
+    @ctx.carga.callback(
         Output("g-am-scatter-facetas", "figure"),
         Output("g-am-funnel", "figure"),
         Input("store-filtros", "data"),

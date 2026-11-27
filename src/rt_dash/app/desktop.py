@@ -27,9 +27,11 @@ import webbrowser
 from pathlib import Path
 
 from rt_dash.app.keepalive import ROTA, instalar_keepalive
+from rt_dash.app.servidor import NOME as NOME_SERVICO
+from rt_dash.app.servidor import esperar_reinicio, nomear_processo
 from rt_dash.config import DEFAULT_SETTINGS, load_settings
 
-TITULO = "Dashboard Radioterapia"
+TITULO = NOME_SERVICO
 ARQUIVO_LOG = Path(os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()) / "rt-dash" / "dashboard.log"
 log = logging.getLogger("rt_dash.desktop")
 
@@ -67,6 +69,12 @@ def _url_navegador(host: str, porta: int) -> str:
     return f"http://{host}:{porta}/"
 
 
+def _url_inicial(url: str) -> str:
+    """Página aberta no navegador: as telas de indicadores (`telas.PREFIXO`; o painel clássico continua em /).
+    O caminho vai escrito aqui para não importar o app (pandas/plotly) antes do aviso de "já rodando"."""
+    return f"{url}telas/"
+
+
 def _ja_rodando(url: str) -> bool:
     try:
         with urllib.request.urlopen(f"{url}{ROTA.lstrip('/')}/status", timeout=2) as resposta:
@@ -102,16 +110,22 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--timeout", type=float, default=120.0, help="segundos sem sinal até encerrar (120)")
     parser.add_argument("--sem-navegador", action="store_true", help="não abre o navegador automaticamente")
     parser.add_argument("--sem-keepalive", action="store_true", help="não encerra sozinho")
+    # Só um rótulo: deixa o nome do serviço visível na linha de comando (Gerenciador de Tarefas → Detalhes).
+    parser.add_argument("--servico", default=NOME_SERVICO, help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
     _preparar_log()
+    nomear_processo()
+    log.info("%s (PID %d)", NOME_SERVICO, os.getpid())
     try:
         settings = load_settings(args.config)
         url = _url_navegador(settings.host, settings.port)
+        if esperar_reinicio(settings.host, settings.port):
+            args.sem_navegador = True  # reinício pelo menu ⚙: a página aberta se recarrega sozinha
         if _ja_rodando(url):
             log.info("Dashboard já está rodando em %s; abrindo outra aba.", url)
             if not args.sem_navegador:
-                webbrowser.open(url)
+                webbrowser.open(_url_inicial(url))
             return
         if _porta_ocupada(settings.host, settings.port):
             _avisar(f"A porta {settings.port} já está em uso por outro programa.\n"
@@ -126,7 +140,7 @@ def main(argv: list[str] | None = None) -> None:
         if not args.sem_keepalive:
             instalar_keepalive(app, intervalo=args.intervalo, timeout=args.timeout)
         if not args.sem_navegador:
-            _abrir_quando_pronto(url, settings.host, settings.port)
+            _abrir_quando_pronto(_url_inicial(url), settings.host, settings.port)
         log.info("Servindo em %s (log: %s)", url, ARQUIVO_LOG if _sem_console() else "console")
         app.run(host=settings.host, port=settings.port, debug=False)
     except SystemExit:

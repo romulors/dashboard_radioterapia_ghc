@@ -1,0 +1,80 @@
+# Categoria (etapa) de cada atividade do Aria. As exportações 'Tarefas concluídas e data de vencimento'
+# não trazem a categoria: ela vem daqui. Tirada da exportação antiga 'Tarefas RT Anonimizado - 2026';
+# as atividades que só aparecem nas novas foram classificadas pelo nome (revisar se necessário).
+atividade,categoria
+Acompanhar Início - Braquiterapia,G - Gestão
+Acompanhar Início - Eletivo,G - Gestão
+Acompanhar Início - Prioridade,G - Gestão
+Acompanhar Início - Urgência,G - Gestão
+Agendar CQ do Plano,8 - Controle de Qualidade
+Agendar Sala 1 - Clinac CX,5 - Pre Tratamento
+Agendar Sala HDR - Braquiterapia,2 - Recepção
+Agendar Sala HDR - Braquiterapia - 4 Frações,2 - Recepção
+Agendar Simulacao,2 - Recepção
+Ajustar Alta do Tratamento,5 - Pre Tratamento
+Ajustar Fluxo Tratamento - Braquiterapia,2 - Recepção
+Ajustar Plano,4 - Planejamento
+Aprovar tarefa de ordem médica,G - Gestão
+Aprovação Braquiterapia,4 - Planejamento
+Aprovação Eletivo,4 - Planejamento
+Aprovação Prioridade,4 - Planejamento
+Aprovação Replanejamento,4 - Planejamento
+Aprovação Urgência,4 - Planejamento
+Atualizar fluxo de tratamento do paciente,V  - Atividades especiais de revisão
+Confecção de Máscara Curta,3 - Simulacao
+Confecção de Máscara Ombros,3 - Simulacao
+Confirmar Alvos e Prescrição,4 - Planejamento
+Confirmar Cadastro Paciente,2 - Recepção
+Confirmar Tomografia Realizada,3 - Simulacao
+Contorno de OAR Eletivo,4 - Planejamento
+Contorno de OAR Prioridade,4 - Planejamento
+Contorno de OAR Retomografado,4 - Planejamento
+Contorno de OAR Urgência,4 - Planejamento
+Contorno do PTV Eletivo,4 - Planejamento
+Contorno do PTV Prioridade,4 - Planejamento
+Contorno do PTV Retomografado,4 - Planejamento
+Contorno do PTV Urgência,4 - Planejamento
+Criar Diagnostico,4 - Planejamento
+Desfazer Máscara,G - Gestão
+Em Tratamento - Finalizar Curso,G - Gestão
+Em Tratamento - Finalizar Curso - Braquiterapia,G - Gestão
+Em Tratamento - Finalizar Curso - Eletivo,G - Gestão
+Em Tratamento - Finalizar Curso - Prioridade,G - Gestão
+Em Tratamento - Finalizar Curso - Urgência,G - Gestão
+Importar Radiografia,4 - Planejamento
+Importar TC e Fusao,4 - Planejamento
+Imprimir Ficha,5 - Pre Tratamento
+MENSAGEM,00 MENSAGENS
+Marcar Início do Tratamento - Eletivo,5 - Pre Tratamento
+Marcar Início do Tratamento - Prioridade,5 - Pre Tratamento
+Marcar Início do Tratamento - Urgência,5 - Pre Tratamento
+Marcar Reserva de Horário,2 - Recepção
+Modelagem do Paciente,3 - Simulacao
+Pacientes em Fluxo - Eletivo - 10 Dias Úteis,G - Gestão
+Pacientes em Fluxo - Prioridade - 05 Dias Úteis,G - Gestão
+Pacientes em Fluxo - Urgência - 01 Dia Útil,G - Gestão
+Planejamento Braquiterapia,4 - Planejamento
+Planejamento Eletivo,4 - Planejamento
+Planejamento Nova TC,4 - Planejamento
+Planejamento Prioridade,4 - Planejamento
+Planejamento Urgência,4 - Planejamento
+Planejamento de Ajuste,4 - Planejamento
+Preparar a ficha,5 - Pre Tratamento
+Preparar a ficha - Braquiterapia,5 - Pre Tratamento
+Preparar a ficha - Eletivo,5 - Pre Tratamento
+Preparar a ficha - Em Tratamento,5 - Pre Tratamento
+Preparar a ficha - Prioridade,5 - Pre Tratamento
+Preparar a ficha - Urgência,5 - Pre Tratamento
+Prescrição,4 - Planejamento
+Prescrição Braquiterapia,4 - Planejamento
+Quimioterapia - Decisão Médica,G - Gestão
+Raio X - 1. Braquiterapia,3 - Simulacao
+Revisar CQ do Plano,8 - Controle de Qualidade
+Revisar Imagens do Tratamento,V  - Atividades especiais de revisão
+Revisão do Plano,5 - Pre Tratamento
+Selecionar Fluxo Tratamento,2 - Recepção
+Tomografia - Reutilizar TC Diagnóstico,3 - Simulacao
+Tomografia Internado - 9. Urgência,3 - Simulacao
+Urgência - Decisão Médica,G - Gestão
+Verificar Situação do Paciente,G - Gestão
+Vincular Médico,2 - Recepção

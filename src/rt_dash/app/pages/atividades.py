@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import dash_ag_grid as dag
-import dash_bootstrap_components as dbc
-from dash import Dash, Input, Output, html
+from dash import Dash, Input, Output, dcc, html
 
-from rt_dash.app.components import cartao, fmt_num, fmt_pct, grafico, kpi, seletor_unidade
+from rt_dash.app.components import cartao, fmt_num, fmt_pct, grafico, kpi, linha_menu, seletor_unidade
 from rt_dash.app.context import AppContext
 from rt_dash.domain.activities import ETAPAS_FLUXO
 from rt_dash.metrics.activity import METRICAS_TEMPO, estatisticas_por_atividade, evolucao_mensal
@@ -21,132 +20,107 @@ KPIS = [
 ]
 
 
-def layout(ctx: AppContext) -> html.Div:
+def opcoes(ctx: AppContext) -> list:
+    """Opções da aba Processos (etapa, medida e unidade), mostradas no menu lateral."""
     etapas = [{"label": "Todas", "value": ""}] + [
         {"label": f"{i}. {e}", "value": e} for i, e in enumerate(ETAPAS_FLUXO, 1)
     ]
-    return html.Div(
-        [
-            html.Div(
-                className="fluxo-nav",
-                children=[
-                    html.Span("Etapa do fluxo", className="rotulo-controle"),
-                    dbc.RadioItems(
-                        id="at-etapa",
-                        options=etapas,
-                        value="",
-                        inline=True,
-                        className="fluxo-etapas",
-                        inputClassName="btn-check",
-                        labelClassName="etapa",
-                        labelCheckedClassName="etapa-ativa",
-                    ),
-                ],
+    return [
+        linha_menu(
+            "Etapa",
+            dcc.Dropdown(
+                id="at-etapa", options=etapas, value="", clearable=False, searchable=False, className="dd-filtro"
             ),
-            html.Div(
-                className="linha-controles",
-                children=[
-                    html.Span("Medida", className="rotulo-controle"),
-                    dbc.RadioItems(
-                        id="at-metrica",
-                        options=[{"label": v, "value": k} for k, v in METRICAS_TEMPO.items()],
-                        value="tempo_etapa_min",
-                        inline=True,
-                        inputClassName="btn-check",
-                        labelClassName="chip",
-                        labelCheckedClassName="chip-ativo",
-                    ),
-                    html.Span("Unidade", className="rotulo-controle ms-3"),
-                    seletor_unidade("at-unidade"),
-                ],
+            alvo="at-etapa",
+        ),
+        linha_menu(
+            "Medida",
+            dcc.Dropdown(
+                id="at-metrica",
+                options=[{"label": v, "value": k} for k, v in METRICAS_TEMPO.items()],
+                value="tempo_etapa_min",
+                clearable=False,
+                searchable=False,
+                className="dd-filtro dd-largo",
             ),
-            html.Div([kpi(i, t) for i, t in KPIS], className="linha-kpis"),
-            dbc.Row(
-                [
-                    dbc.Col(
-                        cartao(
-                            "Tempo por atividade",
-                            grafico("g-at-barras"),
-                            subtitulo="Barra = mediana · losango = P90 · clique numa atividade para detalhar",
-                        ),
-                        lg=6,
-                    ),
-                    dbc.Col(
-                        [
-                            cartao(
-                                "Distribuição por tipo de fluxo",
-                                html.Div(id="at-titulo-sel", className="selecao-atual"),
-                                grafico("g-at-box"),
-                                subtitulo="Clique num ponto para abrir a jornada do paciente",
-                            ),
-                            cartao("Evolução mensal da mediana", grafico("g-at-tendencia"), classe="mt-3"),
-                        ],
-                        lg=6,
-                    ),
-                ],
-                className="g-3",
-            ),
-            dbc.Row(
-                [
-                    dbc.Col(
-                        cartao(
-                            "Mediana por atividade e mês",
-                            grafico("g-at-heatmap"),
-                            subtitulo="Clique numa célula para selecionar a atividade",
-                        ),
-                        lg=6,
-                    ),
-                    dbc.Col(
-                        cartao(
-                            "Pacientes na atividade selecionada",
-                            dag.AgGrid(
-                                id="grid-at-pacientes",
-                                columnDefs=[
-                                    {"field": "paciente_id", "headerName": "Paciente", "width": 120},
-                                    {"field": "ciclo", "headerName": "Ciclo", "width": 80},
-                                    {"field": "tipo_fluxo", "headerName": "Fluxo", "width": 120},
-                                    {"field": "termino", "headerName": "Término", "width": 130},
-                                    {
-                                        "field": "valor",
-                                        "headerName": "Medida",
-                                        "width": 110,
-                                        "sort": "desc",
-                                        "type": "rightAligned",
-                                    },
-                                    {
-                                        "field": "atraso_h",
-                                        "headerName": "Atraso (h)",
-                                        "width": 110,
-                                        "type": "rightAligned",
-                                    },
-                                ],
-                                rowData=[],
-                                defaultColDef={"sortable": True, "filter": True, "resizable": True},
-                                dashGridOptions={
-                                    "rowSelection": {
-                                        "mode": "singleRow",
-                                        "checkboxes": False,
-                                        "enableClickSelection": True,
-                                    },
-                                    "pagination": True,
-                                    "paginationPageSize": 12,
-                                },
-                                style={"height": "440px"},
-                                className="ag-theme-alpine",
-                            ),
-                            subtitulo="Ordenados pela medida escolhida · clique numa linha para abrir a jornada",
-                        ),
-                        lg=6,
-                    ),
-                ],
-                className="g-3 mt-1",
-            ),
-        ]
+            alvo="at-metrica",
+        ),
+        linha_menu("Unidade", seletor_unidade("at-unidade")),
+    ]
+
+
+def blocos(ctx: AppContext) -> dict:
+    """Blocos da análise de atividades (perguntas 3 a 8), montados nas abas pelas visões."""
+    grade = dag.AgGrid(
+        id="grid-at-pacientes",
+        columnDefs=[
+            {"field": "paciente_id", "headerName": "Paciente", "width": 120},
+            {"field": "ciclo", "headerName": "Ciclo", "width": 80},
+            {"field": "tipo_fluxo", "headerName": "Fluxo", "width": 120},
+            {"field": "termino", "headerName": "Término", "width": 130},
+            {"field": "valor", "headerName": "Medida", "width": 110, "sort": "desc", "type": "rightAligned"},
+            {"field": "atraso_h", "headerName": "Atraso (h)", "width": 110, "type": "rightAligned"},
+        ],
+        rowData=[],
+        defaultColDef={"sortable": True, "filter": True, "resizable": True},
+        dashGridOptions={
+            "rowSelection": {"mode": "singleRow", "checkboxes": False, "enableClickSelection": True},
+            "pagination": True,
+            "paginationPageSize": 10,
+        },
+        style={"height": "400px"},
+        className="ag-theme-alpine",
     )
+    return {
+        "kpis-at": html.Section(
+            [
+                html.H2("Atividades do recorte", className="bloco-titulo"),
+                html.Div(id="at-contexto", className="nota mb-2"),
+                html.Div([kpi(i, t) for i, t in KPIS], className="linha-kpis"),
+            ],
+            className="bloco-kpis",
+        ),
+        "g-at-barras": cartao(
+            "Tempo por atividade",
+            grafico("g-at-barras"),
+            subtitulo="Barra = mediana · losango = P90 · clique numa atividade para detalhar",
+        ),
+        "g-at-box": cartao(
+            "Distribuição por tipo de fluxo",
+            html.Div(id="at-titulo-sel", className="selecao-atual"),
+            grafico("g-at-box"),
+            subtitulo="Clique num ponto para abrir a jornada do paciente",
+        ),
+        "g-at-tendencia": cartao("Evolução mensal da mediana", grafico("g-at-tendencia")),
+        "g-at-heatmap": cartao(
+            "Mediana por atividade e mês",
+            grafico("g-at-heatmap"),
+            subtitulo="Clique numa célula para selecionar a atividade",
+        ),
+        "grid-at": cartao(
+            "Pacientes na atividade selecionada",
+            grade,
+            subtitulo="Ordenados pela medida escolhida · clique numa linha para abrir a jornada",
+        ),
+    }
 
 
 def registrar(app: Dash, ctx: AppContext) -> None:
     @app.callback(
+        Output("at-contexto", "children"),
+        Input("at-etapa", "value"),
+        Input("at-metrica", "value"),
+        Input("at-unidade", "value"),
+    )
+    def contexto(etapa, metrica, unidade):
+        # As opções ficam no menu lateral; aqui o leitor vê o recorte que está analisando.
+        return [
+            html.Strong("Recorte: "),
+            f"etapa {etapa or 'todas'} · {METRICAS_TEMPO.get(metrica, metrica).lower()} · "
+            f"em {'horas' if unidade == 'h' else 'dias'} (altere no menu)",
+        ]
+
+    @ctx.carga.callback(
         [Output(f"{i}-valor", "children") for i, _ in KPIS]
         + [Output(f"{i}-nota", "children") for i, _ in KPIS]
         + [

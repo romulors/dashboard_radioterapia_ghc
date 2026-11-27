@@ -13,6 +13,8 @@ TIPOS_TRATAMENTO = ("Sessão", "Início", "Alta")
 SEM_SITIO = frozenset({"Encaixe"})
 # Durações acima disso são tratadas como erro de registro (ex.: feixe não encerrado no sistema).
 DURACAO_MAXIMA_SESSAO_MIN = 60
+# Sem sessão por mais que isso, a próxima sessão do paciente é de um curso novo (estimativa do início).
+INTERVALO_NOVO_CURSO_DIAS = 30
 
 
 def classificar_agendamento(atividade: str) -> str:
@@ -66,7 +68,36 @@ def preparar_sessoes(consultas: pd.DataFrame, inicio_noite: time) -> pd.DataFram
     s["data"] = referencia.dt.normalize()
     s["mes"] = referencia.dt.to_period("M").dt.to_timestamp()
     s["hora"] = referencia.dt.hour
+    s = estimar_inicios(s)
     return s.sort_values(["paciente_id", "agendado"]).reset_index(drop=True)
+
+
+def estimar_inicios(sessoes: pd.DataFrame, intervalo_dias: int = INTERVALO_NOVO_CURSO_DIAS) -> pd.DataFrame:
+    """Marca como 'Início' a primeira sessão dos cursos que não têm agendamento 'Início do Tratamento'.
+
+    O relatório "Tempo de aguardo de RT com duração tratamento" só traz as sessões por sítio. Um curso é uma
+    sequência de agendamentos de tratamento do paciente sem intervalo maior que `intervalo_dias`. Se o curso
+    não tem 'Início do Tratamento' registrado, a primeira sessão dele passa a ser o início
+    (`inicio_estimado` = True). Cursos que começam nos primeiros `intervalo_dias` do período exportado não
+    recebem início, porque provavelmente começaram antes.
+    """
+    s = sessoes.copy()
+    s["inicio_estimado"] = False
+    trat = s[s["eh_tratamento"] & s["agendado"].notna()].sort_values(["paciente_id", "agendado"], kind="stable")
+    if trat.empty:
+        return s
+    limite = pd.Timedelta(days=intervalo_dias)
+    intervalo = trat.groupby("paciente_id")["agendado"].diff()
+    curso = (intervalo.isna() | (intervalo > limite)).groupby(trat["paciente_id"]).cumsum()
+    chave = trat["paciente_id"].astype(str) + "-" + curso.astype(str)
+    tem_inicio = (trat["tipo_agendamento"] == "Início").groupby(chave).transform("any")
+    primeira = ~chave.duplicated()
+    depois_do_comeco = trat["agendado"] >= trat["agendado"].min() + limite
+    estimado = primeira & ~tem_inicio & (trat["tipo_agendamento"] == "Sessão") & depois_do_comeco
+    idx = trat.index[estimado]
+    s.loc[idx, "tipo_agendamento"] = "Início"
+    s.loc[idx, "inicio_estimado"] = True
+    return s
 
 
 def cursos_de_tratamento(sessoes: pd.DataFrame) -> pd.DataFrame:

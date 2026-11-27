@@ -6,7 +6,7 @@ import pandas as pd
 
 METRICAS_TEMPO = {
     "tempo_etapa_min": "Tempo da etapa (espera + execução)",
-    "espera_min": "Espera desde a atividade anterior",
+    "espera_min": "Espera desde a atividade de que depende",
     "duracao_min": "Execução (início → término)",
     "atraso_min": "Atraso em relação ao vencimento",
 }

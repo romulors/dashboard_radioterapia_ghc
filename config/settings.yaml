@@ -1,8 +1,25 @@
 # Configuração do dashboard. Caminhos relativos à raiz do projeto.
 dados:
-  tarefas: "Tarefas RT Anonimizado - 2026.xlsx"
-  consultas: "Consultas AL Anonimizado - 2026.xlsx"
+  # Exportações do Aria, uma por ano; são unidas no ETL e gravadas juntas no cache (data/processed).
+  # Para acrescentar um ano, inclua o arquivo na lista. Elas trazem nomes de pacientes: o ETL não lê esses
+  # nomes e os arquivos ficam fora do Git (.gitignore).
+  tarefas:
+    - "Tarefas concluídas e data de vencimento - 2025.xlsx"
+    - "Tarefas concluídas e data de vencimento - 2026.xlsx"
+  consultas:
+    - "Tempo de aguardo de RT com duração tratamento - 2025.xlsx"
+    - "Tempo de aguardo de RT com duração tratamento - 2026.xlsx"
+  # Exportações antigas (pasta antiga/), anonimizadas e mais detalhadas (jan–ago/2026). Não são fonte de linhas:
+  # só completam as novas com hora de início, status e tarefas canceladas, e com Início/Alta do Tratamento,
+  # internados e CQ no acelerador. Para usar só as planilhas novas, apague as duas linhas (ou "complemento: {}").
+  complemento:
+    tarefas: "antiga/Tarefas RT Anonimizado - 2026.xlsx"
+    consultas: "antiga/Consultas AL Anonimizado - 2026.xlsx"
+  # Categoria (etapa) de cada atividade: as planilhas novas de tarefas não trazem essa coluna.
+  categorias: "config/categorias_atividades.csv"
   processados: "data/processed"
+  # Plano de ação da visão Gestão mensal (PDCA), editado no próprio painel.
+  plano_acao: "data/plano_acao.csv"
 
 turno:
   # Atendimentos agendados até 18h45 são "Dia"; a partir das 19h00, "Noite".
@@ -22,6 +39,7 @@ tomografo:
   vagas_por_semana: 30
 
 metas:
+  # Ocupação do acelerador: entre 80% e 85% (tolerância de 60% a 90%, Romulo 27/11/2026).
   ocupacao_acelerador: [0.80, 0.85]
   # Ocupação do tomógrafo: entre 60% e 80% (Romulo, 06/11/2026).
   # Taxa = exames do mês ÷ (vagas_tomografo_semana × semanas do mês).
@@ -34,14 +52,24 @@ metas:
   # Metas sem definição ficam null (o painel mostra "Sem meta definida").
   # Pacientes novos (que iniciaram tratamento) por mês: a meta é ficar ACIMA deste número.
   pacientes_novos_mes: 60
-  # Tarefas de planejamento no prazo: ACIMA de 90%, estrito (Romulo, 06/11/2026).
-  pct_no_prazo: [0.90, 1.0]
-  # Sessões de radioterapia (dia + noite) por mês: ACIMA deste número (Romulo, 06/11/2026).
-  sessoes_mes: 850
+  # Tarefas de planejamento no prazo: ACIMA de 80%, estrito (Romulo, 27/11/2026; antes 90%).
+  pct_no_prazo: [0.80, 1.0]
+  # Sessões de radioterapia (dia + noite) por mês: ACIMA deste número (Romulo, 27/11/2026; antes 850).
+  sessoes_mes: 800
   # Tempo médio de duração das sessões: ABAIXO de 15 min, estrito (Romulo, 06/11/2026).
   duracao_sessao_min: 15
   # Mediana da duração do ciclo: ABAIXO de 10 dias, estrito (definida pelo Romulo em 06/11/2026).
   lead_time_mediana_dias: 10
+
+# Tolerância: a zona de “atenção” (perto do limite) entre a meta e “fora da meta”, por indicador da seção metas.
+# Faixa: [mínimo, máximo] aceitável; limite único: o valor a partir do qual vira “fora”.
+# Indicador sem tolerância aqui usa a padrão: 10% além do limite único ou 5% além da faixa.
+# Valores definidos pelo Romulo em 27/11/2026.
+tolerancias:
+  pct_no_prazo: 0.60
+  ocupacao_acelerador: [0.60, 0.90]
+  ocupacao_tomografo: [0.50, 0.90]
+  sessoes_mes: 700
 
 app:
   host: "127.0.0.1"

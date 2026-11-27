@@ -6,7 +6,7 @@ descrição do próprio indicador no registro; os demais têm o texto aqui.
 
 from __future__ import annotations
 
-from rt_dash.metrics.fluxo import TOLERANCIA_FAIXA, TOLERANCIA_LIMITE
+from rt_dash.metrics.fluxo import limites_tolerancia
 from rt_dash.metrics.registry import REGISTRO
 
 _DURACAO_CICLO = "Duração do ciclo = dias entre o início do ciclo e o término da última tarefa registrada nele."
@@ -72,7 +72,8 @@ CALCULO: dict[str, str] = {
     "decrescente, com o percentual acumulado.",
     "g-nv-dotstrip": f"Cada ponto é um ciclo; o traço marca a mediana por tipo de fluxo. {_DURACAO_CICLO}",
     "g-at-barras": "Por atividade: barra = mediana e losango = P90 da medida escolhida em “Medida” "
-    "(tempo da etapa = espera + execução, espera desde a atividade anterior, execução ou atraso frente ao vencimento).",
+    "(tempo da etapa = espera + execução, espera desde a atividade de que ela depende no fluxo, execução ou atraso "
+    "frente ao vencimento).",
     "g-at-box": "Distribuição da medida da atividade selecionada por tipo de fluxo; cada ponto é uma ocorrência.",
     "g-at-tendencia": "Mediana mensal da medida da atividade selecionada (ou de todas, sem seleção).",
     "g-at-heatmap": "Mediana da medida por atividade (linhas) e mês (colunas).",
@@ -82,8 +83,9 @@ CALCULO: dict[str, str] = {
     "tamanho = número de atividades.",
     # Jornada
     "g-jo-gantt": "Cada barra é uma atividade do ciclo, do início ao término; a parte cinza é a espera desde o "
-    "término da atividade anterior.",
-    "g-jo-cascata": "Espera + execução de cada atividade, somadas em ordem até a duração total do ciclo.",
+    "término da atividade de que ela depende no fluxo.",
+    "g-jo-cascata": "Quanto cada atividade empurrou o fim do ciclo (espera + execução no caminho mais longo); "
+    "atividades em paralelo que terminam antes não somam. A soma é a duração total do ciclo.",
     "g-jo-comparacao": "Dias acumulados desde a importação da TC: o paciente comparado à mediana dos ciclos do "
     "mesmo tipo de fluxo.",
 }
@@ -168,34 +170,27 @@ def meta_e_tolerancia(id_: str) -> tuple[str, str] | None:
     if meta is None:
         return ("ainda não definida pela gestão (config/settings.yaml).", "")
     lo, hi = meta if isinstance(meta, tuple | list) else (meta, meta)
+    tlo, thi = limites_tolerancia(meta, polaridade)
     if polaridade == "faixa":
         alvo = f"entre {_fmt(lo, formato)} e {_fmt(hi, formato)}"
         tol = (
-            f"até {TOLERANCIA_FAIXA:.0%} além da faixa ({_fmt(lo * (1 - TOLERANCIA_FAIXA), formato)} a "
-            f"{_fmt(hi * (1 + TOLERANCIA_FAIXA), formato)}) conta como “atenção”; além disso, “fora da meta”."
+            f"de {_fmt(tlo, formato)} a {_fmt(thi, formato)}, fora da faixa da meta, conta como “atenção”; "
+            "além disso, “fora da meta”."
         )
-    elif polaridade == "acima":
-        alvo = f"acima de {_fmt(lo, formato)} por mês"
+    elif polaridade in ("acima", "maior"):
+        alvo = f"acima de {_fmt(lo, formato)} por mês" if polaridade == "acima" else f"{_fmt(lo, formato)} ou mais"
         tol = (
-            f"até {TOLERANCIA_LIMITE:.0%} abaixo (de {_fmt(lo * (1 - TOLERANCIA_LIMITE), formato)} "
-            f"a {_fmt(lo, formato)}) conta como “atenção”; abaixo disso, “fora da meta”."
-        )
-    elif polaridade == "maior":
-        alvo = f"{_fmt(lo, formato)} ou mais"
-        tol = (
-            f"até {TOLERANCIA_LIMITE:.0%} abaixo (a partir de {_fmt(lo * (1 - TOLERANCIA_LIMITE), formato)}) conta "
-            "como “atenção”; abaixo disso, “fora da meta”."
-        )
-    elif polaridade == "abaixo":
-        alvo = f"abaixo de {_fmt(hi, formato)}" + (" (mediana)" if formato == "dias" else " (média do mês)")
-        tol = (
-            f"de {_fmt(hi, formato)} até {TOLERANCIA_LIMITE:.0%} acima ({_fmt(hi * (1 + TOLERANCIA_LIMITE), formato)}) "
-            "conta como “atenção”; acima disso, “fora da meta”."
+            f"de {_fmt(tlo, formato)} a {_fmt(lo, formato)} conta como “atenção”; abaixo de {_fmt(tlo, formato)}, "
+            "“fora da meta”."
         )
     else:
-        alvo = f"{_fmt(hi, formato)} ou menos (mediana)"
+        alvo = (
+            f"abaixo de {_fmt(hi, formato)}" + (" (mediana)" if formato == "dias" else " (média do mês)")
+            if polaridade == "abaixo"
+            else f"{_fmt(hi, formato)} ou menos (mediana)"
+        )
         tol = (
-            f"até {TOLERANCIA_LIMITE:.0%} acima (até {_fmt(hi * (1 + TOLERANCIA_LIMITE), formato)}) conta como "
-            "“atenção”; acima disso, “fora da meta”."
+            f"de {_fmt(hi, formato)} a {_fmt(thi, formato)} conta como “atenção”; acima de {_fmt(thi, formato)}, "
+            "“fora da meta”."
         )
     return (alvo + ".", tol)

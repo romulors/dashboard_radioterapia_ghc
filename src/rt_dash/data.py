@@ -15,10 +15,10 @@ from rt_dash.domain.treatment import (
     ligar_ciclos_ao_tratamento,
     preparar_sessoes,
 )
-from rt_dash.io.loaders import carregar_consultas, carregar_tarefas
+from rt_dash.io.loaders import carregar_categorias, combinar_consultas, combinar_tarefas
 
 # Aumente quando mudar o ETL ou as regras de domínio: invalida o cache parquet.
-VERSAO_CACHE = "3"
+VERSAO_CACHE = "7"
 
 
 @dataclass(frozen=True)
@@ -57,8 +57,7 @@ def _arquivos_cache(pasta: Path) -> dict[str, Path]:
 def carregar_dataset(settings: Settings, recriar: bool = False) -> Dataset:
     """Lê do cache parquet; refaz o ETL se o cache não existir ou for mais antigo que as planilhas."""
     cache = _arquivos_cache(settings.pasta_processados)
-    fontes = [settings.arquivo_tarefas, settings.arquivo_consultas]
-    mais_novo = max(p.stat().st_mtime for p in fontes)
+    mais_novo = max(p.stat().st_mtime for p in settings.fontes if p.exists())
     arquivo_versao = settings.pasta_processados / "versao.txt"
     valido = (
         arquivo_versao.exists()
@@ -69,8 +68,12 @@ def carregar_dataset(settings: Settings, recriar: bool = False) -> Dataset:
         return Dataset(**{nome: pd.read_parquet(p) for nome, p in cache.items()})
 
     ds = construir_dataset(
-        carregar_tarefas(settings.arquivo_tarefas),
-        carregar_consultas(settings.arquivo_consultas),
+        combinar_tarefas(
+            settings.arquivos_tarefas,
+            settings.complemento_tarefas,
+            carregar_categorias(settings.arquivo_categorias),
+        ),
+        combinar_consultas(settings.arquivos_consultas, settings.complemento_consultas),
         settings,
     )
     settings.pasta_processados.mkdir(parents=True, exist_ok=True)

@@ -76,3 +76,23 @@ def test_ficha_tecnica_completa():
     assert len(ficha) == len(REGISTRO)
     assert ficha["Como se calcula"].str.len().gt(0).all()
     assert all(i.polaridade in {"maior", "menor", "faixa", "neutra"} for i in REGISTRO.values())
+
+
+def test_tolerancia_do_settings():
+    from rt_dash.config import _meta
+
+    prazo = _meta([0.80, 1.0], 0.60)  # acima de 80%, tolerância 60%
+    assert fx.status_meta(0.81, prazo, "acima")[0] == "ok"
+    assert fx.status_meta(0.65, prazo, "acima")[0] == "atencao"
+    assert fx.status_meta(0.59, prazo, "acima")[0] == "fora"
+    al = _meta([0.80, 0.85], [0.60, 0.90])
+    assert [fx.status_meta(v, al, "faixa")[0] for v in (0.82, 0.61, 0.89, 0.55, 0.92)] == [
+        "ok",
+        "atencao",
+        "atencao",
+        "fora",
+        "fora",
+    ]
+    sessoes = _meta(800, 700)
+    assert [fx.status_meta(v, sessoes, "acima")[0] for v in (801, 750, 699)] == ["ok", "atencao", "fora"]
+    assert fx.status_meta(0.78, _meta([0.80, 0.85]), "faixa")[0] == "atencao"  # sem tolerância: a padrão (5%)

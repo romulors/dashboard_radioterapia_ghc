@@ -36,7 +36,7 @@ def _comparar(serie: pd.DataFrame, mes: pd.Timestamp) -> tuple[float | None, str
 
 
 def registrar(app: Dash, ctx: AppContext) -> None:
-    @app.callback(
+    @ctx.carga.callback(
         [Output(f"{i}-valor", "children") for i, _ in KPIS]
         + [Output(f"{i}-nota", "children") for i, _ in KPIS]
         + [

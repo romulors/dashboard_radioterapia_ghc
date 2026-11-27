@@ -40,7 +40,7 @@ If Not fso.FileExists(pythonw) Then
 End If
 
 ' 0 = janela oculta; False = nao espera o processo terminar.
-shell.Run """" & pythonw & """ -m rt_dash.app.desktop", 0, False
+shell.Run """" & pythonw & """ -m rt_dash.app.desktop --servico ""Backend Painel Radioterapia""", 0, False
 
 ' Procura o Python do sistema: primeiro o lancador "py", depois "python" no PATH.
 Function AcharPython()
