@@ -133,3 +133,24 @@ O que as planilhas atuais têm: tarefas concluídas com vencimento, conclusão e
   fluxo a desfechos, mas tem exigência maior de privacidade; só agregado.
 - [ ] Cuidados: toda coluna nova de pessoa (nascimento, município, profissionais) entra só agregada
   ou codificada, e arquivos não anonimizados vão para o `.gitignore`, como as exportações de 2025/2026.
+
+## 7. Funil do tratamento (pedido do Romulo em 27/11/2026)
+
+- [ ] **Pensar em um funil que mostre quantos pacientes são tomografados, planejados, aprovados,
+  iniciam e finalizam o tratamento.**
+  - Ponto de partida: já existe `metrics/telas.funil_planejamento` (tela Planejamento), com
+    tomografaram, retomografias, plano aprovado, iniciaram e não trataram. Faltam as etapas
+    **planejados** e **finalizaram**.
+  - Possível definição de cada etapa por ciclo (a revisar):
+    tomografado = `Importar TC e Fusao` (ou "Confirmar Tomografia Realizada");
+    planejado = `Planejamento Eletivo/Prioridade/Urgência/Nova TC` concluído;
+    aprovado = `Aprovação <fluxo>`;
+    iniciou = `Marcar Início do Tratamento` ou 1ª sessão no AL (início estimado);
+    finalizou = `Em Tratamento - Finalizar Curso` (ou última sessão no AL + alta, quando houver fonte).
+  - Decidir a base: coorte pelo mês da TC (segue o mesmo grupo de pacientes até o fim, mas os meses
+    recentes ficam incompletos) ou contagem do que aconteceu em cada etapa no mês (fecha sempre, mas
+    não é o mesmo grupo). Para a coorte, marcar "em andamento" quem ainda está no prazo, como já é
+    feito com os 60 dias para iniciar.
+  - Mostrar a perda entre etapas (% que avança) e permitir quebrar por tipo de fluxo e pelas
+    segmentações da seção 5 (sítio, idade, sexo).
+  - Braquiterapia em funil próprio (já tem tela) ou como fluxo separado.

@@ -150,12 +150,6 @@ def _layout(opcoes_fluxo: list[dict] | None = None) -> html.Div:
                                 className="t-rotulo t-fluxos",
                                 labelClassName="t-fluxo",
                             ),
-                            html.A(
-                                [_icone("nav_geral"), html.Span("Painel clássico", className="t-rotulo")],
-                                href="/",
-                                className="t-topico",
-                                title="Abrir o painel clássico (visões e abas)",
-                            ),
                             html.Div(
                                 className="t-linha-rodape",
                                 children=[
