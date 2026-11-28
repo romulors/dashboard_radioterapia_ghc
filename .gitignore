@@ -81,9 +81,6 @@ Material Referência/
 # Textos soltos
 *.[Tt][Xx][Tt]
 
-# Planilhas antigas (anonimizadas, mas ainda dados de pacientes). O ETL funciona sem elas.
-antiga/
-
 # Pacotes compactados
 *.tgz
 *.tar.gz

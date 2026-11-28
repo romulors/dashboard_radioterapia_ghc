@@ -18,7 +18,7 @@ from rt_dash.domain.treatment import (
 from rt_dash.io.loaders import carregar_categorias, combinar_consultas, combinar_tarefas
 
 # Aumente quando mudar o ETL ou as regras de domínio: invalida o cache parquet.
-VERSAO_CACHE = "7"
+VERSAO_CACHE = "8"
 
 
 @dataclass(frozen=True)

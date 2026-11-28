@@ -9,12 +9,9 @@ dados:
   consultas:
     - "Tempo de aguardo de RT com duração tratamento - 2025.xlsx"
     - "Tempo de aguardo de RT com duração tratamento - 2026.xlsx"
-  # Exportações antigas (pasta antiga/), anonimizadas e mais detalhadas (jan–ago/2026). Não são fonte de linhas:
-  # só completam as novas com hora de início, status e tarefas canceladas, e com Início/Alta do Tratamento,
-  # internados e CQ no acelerador. Para usar só as planilhas novas, apague as duas linhas (ou "complemento: {}").
-  complemento:
-    tarefas: "antiga/Tarefas RT Anonimizado - 2026.xlsx"
-    consultas: "antiga/Consultas AL Anonimizado - 2026.xlsx"
+  # Exportações detalhadas opcionais que completam as principais (início, status, canceladas, Início/Alta).
+  # Desde 27/11/2026 não são usadas. Formato: complemento: {tarefas: "arquivo.xlsx", consultas: "arquivo.xlsx"}
+  complemento: {}
   # Categoria (etapa) de cada atividade: as planilhas novas de tarefas não trazem essa coluna.
   categorias: "config/categorias_atividades.csv"
   processados: "data/processed"

@@ -38,11 +38,9 @@ As exportações do sistema Aria ficam na raiz do projeto, uma por ano. Os camin
 | --- | --- |
 | `Tarefas concluídas e data de vencimento - 2025.xlsx` / `- 2026.xlsx` | tarefas concluídas do fluxo (mar/2025 a nov/2026) |
 | `Tempo de aguardo de RT com duração tratamento - 2025.xlsx` / `- 2026.xlsx` | sessões no acelerador linear por sítio |
-| `antiga/Tarefas RT Anonimizado - 2026.xlsx` | exportação antiga (jan–ago/2026), usada só como complemento: início, categoria, canceladas |
-| `antiga/Consultas AL Anonimizado - 2026.xlsx` | exportação antiga (jan–ago/2026), complemento: Início/Alta do Tratamento, internados e CQ |
 
 As planilhas novas têm nomes de pacientes: o ETL não lê essas colunas e elas ficam fora do Git (`.gitignore`).
-As antigas, anonimizadas, continuam versionadas. Detalhes em `CLAUDE.md`, seção "Fontes de dados".
+Detalhes em `CLAUDE.md`, seção "Fontes de dados".
 
 As duas planilhas são ligadas pelo ID do paciente. O rodapé de totais (`Máx:`, `Média:`, `DEV STD:`) é descartado.
 

@@ -22,11 +22,9 @@ Desde 27/11/2026 as fontes principais são as exportações padrão do Aria, uma
 | --- | --- | --- |
 | `Tarefas concluídas e data de vencimento - 2025.xlsx` / `- 2026.xlsx` | agrupado por atividade (linha `Nome da atividade : X` + cabeçalho repetido) | só tarefas concluídas: ID, validade (vencimento), conclusão (término), concluído por. **Sem** início, categoria e status |
 | `Tempo de aguardo de RT com duração tratamento - 2025.xlsx` / `- 2026.xlsx` | uma linha por agendamento | **só sessões por sítio** (sem Início/Alta do Tratamento, internados e CQ) |
-| `antiga/Tarefas RT Anonimizado - 2026.xlsx` (complemento) | detalhado | jan–ago/2026 com início, categoria, status e canceladas |
-| `antiga/Consultas AL Anonimizado - 2026.xlsx` (complemento) | "Todas Atividades no AL" | jan–ago/2026 com Início/Alta, internados e CQ |
 
 - As planilhas novas **não são anonimizadas** (nome do paciente e do oncologista): o ETL não lê essas colunas e os
-  arquivos estão no `.gitignore`. As antigas (anonimizadas) continuam versionadas.
+  arquivos estão no `.gitignore`.
 - `io/loaders.py`: `carregar_tarefas` reconhece os dois formatos; `combinar_tarefas` une os anos e completa com o
   complemento casando paciente + atividade + término (100% das 19.983 concluídas antigas casam); `combinar_consultas`
   une e prefere o complemento no mesmo agendamento (paciente + horário + atividade sem "Internado - ").
@@ -40,7 +38,7 @@ Desde 27/11/2026 as fontes principais são as exportações padrão do Aria, uma
   Fora de jan–ago/2026 as sessões não incluem dias de início, alta e internados (contagem ~15% menor).
 - IDs não numéricos (pacientes de teste e simuladores: T12345, CATPHAN, VARIAN001...) são descartados.
 - Rodapé com totais deve ser descartado: manter só linhas com `#` numérico. Nomes de colunas têm espaços: `.str.strip()`.
-- As antigas ficam em `antiga/` (27/11, pedido do Romulo: a fonte é sempre a planilha nova; as antigas só completam).
+- As antigas ficam em `antiga/` (27/11, pedido do Romulo: a fonte é sempre a planilha nova; as antigas só completam). Em 27/11 (noite) a pasta antiga/ foi apagada a pedido do Romulo: complemento: {} no settings.yaml.
   Se faltarem, o ETL segue só com as novas. Para usar só as novas, apague `complemento` no settings.yaml. Ao reexportar do Aria, prefira os relatórios
   completos (com início/categoria/status e "Todas Atividades no AL"): o loader já aceita esse formato.
 
