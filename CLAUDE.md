@@ -4,6 +4,9 @@ Dashboard em Python (Plotly Dash) sobre o fluxo de atendimento — planejamento 
 serviço de Radioterapia do Grupo Hospitalar Conceição (GHC). Trabalho da disciplina de Visualização de Dados do
 PPG TIG Saúde (autoria no README). Idioma do projeto, da interface e dos comentários: **português**.
 
+Mapa do código (Graphify) em `graphify-out/`: abra `graph.html` no navegador e leia `GRAPH_REPORT.md`.
+Para atualizar depois de mudar o código: `graphify update .` (pacote `graphifyy`, sem LLM).
+
 ## Objetivo central
 
 Acompanhar o **fluxo de planejamento de cada paciente**, segmentado por paciente e por ciclo, com o

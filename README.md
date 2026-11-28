@@ -176,6 +176,7 @@ config/categorias_atividades.csv   etapa de cada atividade do Aria
 data/tables/           exportações do Aria (fora do Git)
 data/processed/        cache parquet gerado pelo ETL (fora do Git)
 scripts/               abrir (.vbs), lançar com console (.bat) e encerrar o servidor (.bat)
+graphify-out/          mapa do código (Graphify): graph.html, graph.json e GRAPH_REPORT.md
 src/rt_dash/
   config.py  data.py (Dataset, cache parquet, filtros)  etl.py
   io/        leitura das exportações do Aria (acha cabeçalho, remove rodapé)
