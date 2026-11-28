@@ -3,7 +3,7 @@
 Dashboard interativo em Python (Plotly Dash) sobre o fluxo de planejamento e tratamento do serviço de
 Radioterapia do Grupo Hospitalar Conceição. O foco é acompanhar **cada paciente, ciclo a ciclo**, com o
 **tempo entre atividades** como informação principal. O painel também traz os indicadores mensais das apresentações
-de junho e agosto de 2026, com metas, e responde às perguntas de negócio de `PerguntasNegocio.txt`.
+de junho e agosto de 2026, com metas, e responde às perguntas de negócio (menu Perguntas).
 
 ## Instalação
 
@@ -124,9 +124,8 @@ que estratificam aquele indicador. O plano de ação é editado no próprio pain
 
 ## Modelos de gráfico
 
-A escolha dos gráficos segue o catálogo `docs/catalogo-graficos.md`. Ele classifica 131 modelos de quatro catálogos
-do Tableau Public, com 206 exemplos abertos e descritos no Apêndice A. A seção 4.5 do catálogo mostra onde cada modelo
-está no painel.
+A escolha dos gráficos seguiu um catálogo (fora deste repositório) que classifica 131 modelos de quatro catálogos
+do Tableau Public, com 206 exemplos abertos e descritos no apêndice do catálogo.
 
 - O cabeçalho de cada gráfico tem, nesta ordem: ⓘ (cálculo, meta e tolerância), título, índice da visualização (ex.: 2/4),
   ⇄ para alternar a visualização e o botão de expandir.
@@ -170,8 +169,6 @@ src/rt_dash/
              pages/ (callbacks; gestao.py: cartões, cadeia, desvios e plano de ação)
   assets/    Bootstrap local, style.css, a11y.js, menu.js, visoes.js, ícones SVG
 tests/       pytest com dados sintéticos
-docs/        plano do dashboard, catálogo de gráficos, fluxo e perguntas de negócio
-TODO.md      pendências de versões futuras
 ```
 
 ## Limitações e próximos passos
@@ -183,4 +180,3 @@ TODO.md      pendências de versões futuras
   - Nível 1 explica o painel. Nível 2 responde perguntas sobre os indicadores.
   - O modelo de texto escolhido é o LiquidAI LFM3-1.7B (Q4_0), rodando no llama.cpp ou no Ollama.
   - Para perguntas por áudio, o modelo avaliado é o LFM3-Omni-2B.
-  - Os detalhes estão em `TODO.md`.
