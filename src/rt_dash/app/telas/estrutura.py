@@ -926,7 +926,7 @@ TELAS: dict[str, Tela] = {
         ),
         # ---- Referência
         Tela("fichas", "Fichas dos indicadores", "Como cada número é calculado, e qual é a meta?", especial="fichas"),
-        Tela("sobre", "Sobre o painel", "Quem fez, com que dados e como navegar?", especial="sobre"),
+        Tela("sobre", "Sobre o painel", "Quem fez, com que dados e como usar?", especial="sobre"),
         # ---- Dados (planilhas do Aria em tabela; app/telas/dados.py)
         Tela(
             "dados_tarefas",

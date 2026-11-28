@@ -346,7 +346,7 @@ def _especial(tipo: str, st: Settings) -> list:
                 html.H3("O que é"),
                 html.P(
                     "Painel do fluxo de planejamento e tratamento da Radioterapia do GHC (SUS), com dados "
-                    "anonimizados do sistema Aria de janeiro a agosto de 2026."
+                    "do sistema Aria de março de 2025 a novembro de 2026, sem nomes de pacientes."
                 ),
                 html.P(
                     "Cada tela responde a uma pergunta. O gráfico grande mostra o indicador; o painel verde dá o "
@@ -366,13 +366,12 @@ def _especial(tipo: str, st: Settings) -> list:
         html.Section(
             className="t-cartao t-texto",
             children=[
-                html.H3("Duas formas de navegar"),
+                html.H3("Autoria"),
                 html.P(
-                    "O painel de indicadores (esta rota, /telas/) e o painel clássico (/) usam os mesmos dados e a "
-                    "mesma fábrica de gráficos (viz/graficos.py). O painel clássico mantém as visões Fluxo de valor, "
-                    "Por atores e Gestão mensal, com filtros completos e o plano de ação."
+                    "Trabalho da disciplina de mestrado do Programa de Pós-Graduação em Tecnologia da Informação e "
+                    "Gestão em Saúde (PPG TIG Saúde), sob orientação da Profa. Dra. Isabel Cristina Siqueira da Silva."
                 ),
-                html.A("Abrir o painel clássico →", href="/", className="t-lacao t-lacao-claro"),
+                html.P("Desenvolvido pelo mestrando Romulo Rocha Santos em novembro de 2026."),
                 html.H3("Acessibilidade"),
                 html.P(
                     "Situação sempre com ícone e palavra, foco visível, idioma declarado e tabela como forma "
