@@ -1,14 +1,15 @@
 # Configuração do dashboard. Caminhos relativos à raiz do projeto.
 dados:
+  # As planilhas ficam em data/tables/.
   # Exportações do Aria, uma por ano; são unidas no ETL e gravadas juntas no cache (data/processed).
   # Para acrescentar um ano, inclua o arquivo na lista. Elas trazem nomes de pacientes: o ETL não lê esses
   # nomes e os arquivos ficam fora do Git (.gitignore).
   tarefas:
-    - "Tarefas concluídas e data de vencimento - 2025.xlsx"
-    - "Tarefas concluídas e data de vencimento - 2026.xlsx"
+    - "data/tables/Tarefas concluídas e data de vencimento - 2025.xlsx"
+    - "data/tables/Tarefas concluídas e data de vencimento - 2026.xlsx"
   consultas:
-    - "Tempo de aguardo de RT com duração tratamento - 2025.xlsx"
-    - "Tempo de aguardo de RT com duração tratamento - 2026.xlsx"
+    - "data/tables/Tempo de aguardo de RT com duração tratamento - 2025.xlsx"
+    - "data/tables/Tempo de aguardo de RT com duração tratamento - 2026.xlsx"
   # Exportações detalhadas opcionais que completam as principais (início, status, canceladas, Início/Alta).
   # Desde 27/11/2026 não são usadas. Formato: complemento: {tarefas: "arquivo.xlsx", consultas: "arquivo.xlsx"}
   complemento: {}

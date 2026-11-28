@@ -20,8 +20,8 @@ Desde 27/11/2026 as fontes principais são as exportações padrão do Aria, uma
 
 | Arquivo | Formato | Conteúdo |
 | --- | --- | --- |
-| `Tarefas concluídas e data de vencimento - 2025.xlsx` / `- 2026.xlsx` | agrupado por atividade (linha `Nome da atividade : X` + cabeçalho repetido) | só tarefas concluídas: ID, validade (vencimento), conclusão (término), concluído por. **Sem** início, categoria e status |
-| `Tempo de aguardo de RT com duração tratamento - 2025.xlsx` / `- 2026.xlsx` | uma linha por agendamento | **só sessões por sítio** (sem Início/Alta do Tratamento, internados e CQ) |
+| `data/tables/Tarefas concluídas e data de vencimento - 2025.xlsx` / `- 2026.xlsx` | agrupado por atividade (linha `Nome da atividade : X` + cabeçalho repetido) | só tarefas concluídas: ID, validade (vencimento), conclusão (término), concluído por. **Sem** início, categoria e status |
+| `data/tables/Tempo de aguardo de RT com duração tratamento - 2025.xlsx` / `- 2026.xlsx` | uma linha por agendamento | **só sessões por sítio** (sem Início/Alta do Tratamento, internados e CQ) |
 
 - As planilhas novas **não são anonimizadas** (nome do paciente e do oncologista): o ETL não lê essas colunas e os
   arquivos estão no `.gitignore`.

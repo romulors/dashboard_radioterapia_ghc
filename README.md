@@ -36,8 +36,8 @@ As exportações do sistema Aria ficam na raiz do projeto, uma por ano. Os camin
 
 | Arquivo | Conteúdo |
 | --- | --- |
-| `Tarefas concluídas e data de vencimento - 2025.xlsx` / `- 2026.xlsx` | tarefas concluídas do fluxo (mar/2025 a nov/2026) |
-| `Tempo de aguardo de RT com duração tratamento - 2025.xlsx` / `- 2026.xlsx` | sessões no acelerador linear por sítio |
+| `data/tables/Tarefas concluídas e data de vencimento - 2025.xlsx` / `- 2026.xlsx` | tarefas concluídas do fluxo (mar/2025 a nov/2026) |
+| `data/tables/Tempo de aguardo de RT com duração tratamento - 2025.xlsx` / `- 2026.xlsx` | sessões no acelerador linear por sítio |
 
 As planilhas novas têm nomes de pacientes: o ETL não lê essas colunas e elas ficam fora do Git (`.gitignore`).
 Detalhes em `CLAUDE.md`, seção "Fontes de dados".
