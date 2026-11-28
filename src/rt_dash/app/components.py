@@ -350,7 +350,7 @@ def kpi(id_: str, titulo: str) -> html.Div:
 
 
 # Gráficos cuja forma não admite outra renderização dos mesmos dados (mostram 1/1).
-# Todos os gráficos têm ao menos duas visualizações (pedido do autor, 06/11): as automáticas de `assets/a11y.js`
+# Todos os gráficos têm ao menos duas visualizações: as automáticas de `assets/a11y.js`
 # ou as montadas no servidor (`viz/alternativas.py`). Deixe aqui só um id que precise de exceção.
 SEM_ALTERNATIVAS: set[str] = set()
 

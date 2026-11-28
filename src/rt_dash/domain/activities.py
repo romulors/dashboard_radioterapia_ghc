@@ -7,7 +7,7 @@ import re
 import pandas as pd
 
 TIPOS_FLUXO = ("Eletivo", "Prioridade", "Urgência", "Braquiterapia", "Retomografado")
-# Ordem das opções no filtro "Tipo de fluxo" (pedido de 27/11/2026); gráficos e legendas seguem TIPOS_FLUXO.
+# Ordem das opções no filtro "Tipo de fluxo"; gráficos e legendas seguem TIPOS_FLUXO.
 FLUXOS_FILTRO = ("Eletivo", "Prioridade", "Urgência", "Retomografado", "Braquiterapia")
 
 # Etapas na ordem do processo (2024 12 06 - Fluxo Radioterapia.PNG).
@@ -27,7 +27,7 @@ _ETAPA_POR_CODIGO = {
 INICIO_CICLO = frozenset({"Importar TC e Fusao", "Importar Radiografia"})
 PREFIXO_APROVACAO = "Aprovação"
 
-# Precedência das atividades nos fluxos do Aria (telas enviadas pelo Romulo em 16/11/2026: Cadastro do
+# Precedência das atividades nos fluxos do Aria (telas de fluxo do Aria: Cadastro do
 # Paciente, Eletivo, Prioridade, Urgência, Retomografado, Física Planejamento Nova TC, Física Ajustar
 # Planejamento, Física Ajuste de Plano Após Primeiro Dia e Braquiterapia agendamento/planejamento).
 # Chave: nome genérico da atividade; valor: atividades genéricas de que ela depende. A espera é medida a

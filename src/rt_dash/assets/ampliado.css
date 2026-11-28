@@ -113,7 +113,7 @@ body.modo-ampliado .area-conteudo { font-size: 18px; }
 body.modo-ampliado .area-conteudo .minigrafico, body.modo-ampliado .area-conteudo .sparkline { display: none; }
 
 /* ---------- tamanhos de texto: os de telas.css e style.css × 1,4, nunca abaixo de 15 px.
-   Gerado a partir daqueles arquivos em 27/11/2026; regra nova lá com font-size em px → acrescente aqui. */
+   Gerado a partir daqueles arquivos; regra nova lá com font-size em px → acrescente aqui. */
 /* telas.css */
 body.modo-ampliado { font-size: 18px; }
 body.modo-ampliado .t-marca { font-size: 20px; }

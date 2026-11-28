@@ -29,7 +29,7 @@ def test_catalogo_aponta_para_telas_e_graficos_existentes():
         tela = es.TELAS[p.tela]
         assert not tela.especial, p.n
         assert 0 <= p.peca <= len(tela.menores), p.n
-    # pedido de 27/11: pacientes tratados e média de frações no acelerador
+    # pacientes tratados e média de frações no acelerador
     rotulos = " ".join(p.rotulo.lower() for p in pg.PERGUNTAS)
     assert "pacientes tratados" in rotulos and "frações" in rotulos
     assert "perguntas" in es.topico_da_tela("metas").telas

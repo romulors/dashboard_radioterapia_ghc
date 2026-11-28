@@ -90,7 +90,7 @@ FLUXOS_PRINCIPAIS = ["Eletivo", "Prioridade", "Urgência"]  # retomografia e bra
 
 
 def inicios_por_fluxo(ds: Dataset, mes: pd.Timestamp) -> pd.Series:
-    """Inícios do mês por tipo de fluxo, só Eletivo, Prioridade e Urgência (pedido do Romulo, 27/11/2026)."""
+    """Inícios do mês por tipo de fluxo, só Eletivo, Prioridade e Urgência."""
     c = ds.ciclos.dropna(subset=["inicio_tratamento"])
     c = c[_mes(c["inicio_tratamento"]) == mes]
     n = c["tipo_fluxo"].astype(object).value_counts()

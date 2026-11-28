@@ -222,7 +222,7 @@ def _metas_desvio_mes(e: Estado) -> Grafico:
     return graf
 
 
-# Meta cumprida = dentro da meta ou na tolerância (“perto do limite”), pedido do Romulo em 27/11/2026.
+# Meta cumprida = dentro da meta ou na tolerância (“perto do limite”).
 CUMPRIDA = ("ok", "atencao")
 
 

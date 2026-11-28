@@ -270,7 +270,7 @@ body.grafico-em-foco { overflow: hidden; }
 .cartao-expandido .js-plotly-plot, .cartao-expandido .dash-graph { height: auto !important; }
 body.grafico-em-foco .tooltip, body.grafico-em-foco .rt-dica { z-index: 1070; }
 
-/* Visão Geral · Roteiro do serviço (opção A, 16/11/2026): 6 etapas em colunas com as perguntas abaixo.
+/* Visão Geral · Roteiro do serviço: 6 etapas em colunas com as perguntas abaixo.
    Container query: 6 colunas com ≥ 880 px de área útil, 3 com ≥ 620 px, senão uma lista em sequência. */
 .bloco-roteiro { container-type: inline-size; }
 .roteiro { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -351,7 +351,7 @@ body.alto-contraste .sobre-hero, body.alto-contraste .cartao-sobre { border: 2px
 body.alto-contraste .situacao, body.alto-contraste .q-icone, body.alto-contraste .a11y-icone, body.alto-contraste .fato {
   background: #fff; color: #000; border: 1.5px solid #000; }
 
-/* ===================================================================== Menu lateral (16/11/2026)
+/* ===================================================================== Menu lateral
    260 px aberto, 64 px recolhido; abaixo de 992 px vira gaveta aberta pelo botão ☰ (assets/menu.js). */
 :root { --menu-largura: 260px; --menu-recolhido: 64px; --menu-fundo: #00382A; --menu-texto: #E6F2F0;
   --menu-texto-2: #A9CFC8; --menu-ativo: #7ABBB1; }
@@ -457,7 +457,7 @@ body.alto-contraste .nav-item.ativo { background: #fff; color: #000; }
 @media (forced-colors: active) { .nav-item.ativo { outline: 2px solid Highlight; } }
 @media (prefers-reduced-motion: reduce) { .menu-lateral, .area-conteudo { transition: none; } }
 
-/* ===================================================================== Visões e grade de blocos (16/11/2026)
+/* ===================================================================== Visões e grade de blocos
    Escolha da visão no menu; cada aba é uma lista de blocos numa grade de 12 colunas (assets/visoes.js). */
 .menu-visao { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 6px;
   padding: 5px 10px 5px 14px; border-bottom: 1px solid rgba(255,255,255,.12); }

@@ -1,46 +1,42 @@
 # CLAUDE.md — Dashboard do Fluxo de Radioterapia (GHC / SUS)
 
 Dashboard em Python (Plotly Dash) sobre o fluxo de atendimento — planejamento e tratamento — do
-serviço de Radioterapia do Grupo Hospitalar Conceição (GHC). Trabalho da disciplina de
-Visualização de Dados. Idioma do projeto, da interface e dos comentários: **português**.
-
-O plano completo está em `docs/plano-dashboard.md`. O mapa de ideias (Graphify) está em
-`graphify-out/` — abra `graphify-out/graph.html` no navegador e leia `graphify-out/GRAPH_REPORT.md`.
+serviço de Radioterapia do Grupo Hospitalar Conceição (GHC). Trabalho da disciplina de Visualização de Dados do
+PPG TIG Saúde (autoria no README). Idioma do projeto, da interface e dos comentários: **português**.
 
 ## Objetivo central
 
 Acompanhar o **fluxo de planejamento de cada paciente**, segmentado por paciente e por ciclo, com o
-**tempo entre atividades** como informação-chave. Além disso, reproduzir os indicadores das
-apresentações de junho/2026 e agosto/2026 e responder às perguntas de `PerguntasNegocio.txt`.
+**tempo entre atividades** como informação-chave. Além disso, reproduzir os indicadores mensais de gestão do serviço,
+com metas, e responder às perguntas de negócio (tela "Perguntas de negócio", `app/telas/perguntas.py`).
 
 ## Fontes de dados (exportações do sistema Aria)
 
-Desde 27/11/2026 as fontes principais são as exportações padrão do Aria, uma por ano (lista em
-`config/settings.yaml`, chave `dados`), unidas no ETL e gravadas juntas no cache parquet (`data/processed`):
+As fontes são as exportações padrão do Aria, uma por ano, em `data/tables/` (lista em `config/settings.yaml`, chave
+`dados`), unidas no ETL e gravadas juntas no cache parquet (`data/processed`):
 
 | Arquivo | Formato | Conteúdo |
 | --- | --- | --- |
-| `data/tables/Tarefas concluídas e data de vencimento - 2025.xlsx` / `- 2026.xlsx` | agrupado por atividade (linha `Nome da atividade : X` + cabeçalho repetido) | só tarefas concluídas: ID, validade (vencimento), conclusão (término), concluído por. **Sem** início, categoria e status |
-| `data/tables/Tempo de aguardo de RT com duração tratamento - 2025.xlsx` / `- 2026.xlsx` | uma linha por agendamento | **só sessões por sítio** (sem Início/Alta do Tratamento, internados e CQ) |
+| `data/tables/Tarefas concluídas e data de vencimento - <ano>.xlsx` | agrupado por atividade (linha `Nome da atividade : X` + cabeçalho repetido) | só tarefas concluídas: ID, validade (vencimento), conclusão (término), concluído por. **Sem** início, categoria e status |
+| `data/tables/Tempo de aguardo de RT com duração tratamento - <ano>.xlsx` | uma linha por agendamento | **só sessões por sítio** (sem Início/Alta do Tratamento, internados e CQ) |
 
-- As planilhas novas **não são anonimizadas** (nome do paciente e do oncologista): o ETL não lê essas colunas e os
-  arquivos estão no `.gitignore`.
-- `io/loaders.py`: `carregar_tarefas` reconhece os dois formatos; `combinar_tarefas` une os anos e completa com o
-  complemento casando paciente + atividade + término (100% das 19.983 concluídas antigas casam); `combinar_consultas`
-  une e prefere o complemento no mesmo agendamento (paciente + horário + atividade sem "Internado - ").
-- Categoria das atividades: `config/categorias_atividades.csv` (as novas não trazem a coluna). Atividade nova sem
-  categoria fica fora da jornada: acrescente-a no CSV.
+- As planilhas **não são anonimizadas** (nome do paciente e do oncologista): o ETL não lê essas colunas, e todo
+  `.xlsx` fica fora do Git (`.gitignore`).
+- `io/loaders.py`: `carregar_tarefas` reconhece o formato padrão e o detalhado (com início, categoria e status);
+  `combinar_tarefas` une os anos e, se houver `complemento` no settings.yaml, completa casando paciente + atividade +
+  término; `combinar_consultas` une e prefere o complemento no mesmo agendamento (paciente + horário + atividade sem
+  "Internado - "). Hoje `complemento: {}` (não usado).
+- Categoria das atividades: `config/categorias_atividades.csv` (as exportações não trazem a coluna). Atividade nova
+  sem categoria fica fora da jornada: acrescente-a no CSV.
 - Sem hora de início (`inicio_registrado` = False): início = término, `duracao_min` indefinida e a espera inclui a
-  execução. Hoje só jan–ago/2026 tem início real.
-- Sem "Início do Tratamento" no período, `treatment.estimar_inicios` marca a primeira sessão de cada curso (intervalo
-  > 30 dias entre sessões) como início (`inicio_estimado`). Conferido em jan–ago/2026: 98% dos estimados batem com um
-  início real (em geral 1 dia depois, porque o dia do início não é sessão por sítio); os que faltam são de internados.
-  Fora de jan–ago/2026 as sessões não incluem dias de início, alta e internados (contagem ~15% menor).
+  execução.
+- Sem "Início do Tratamento", `treatment.estimar_inicios` marca a primeira sessão de cada curso (intervalo > 30 dias
+  entre sessões) como início (`inicio_estimado`). Na validação, 98% dos estimados bateram com um início real (em geral
+  1 dia depois, porque o dia do início não é sessão por sítio); os que faltam são de internados.
 - IDs não numéricos (pacientes de teste e simuladores: T12345, CATPHAN, VARIAN001...) são descartados.
 - Rodapé com totais deve ser descartado: manter só linhas com `#` numérico. Nomes de colunas têm espaços: `.str.strip()`.
-- As antigas ficam em `antiga/` (27/11, pedido do Romulo: a fonte é sempre a planilha nova; as antigas só completam). Em 27/11 (noite) a pasta antiga/ foi apagada a pedido do Romulo: complemento: {} no settings.yaml.
-  Se faltarem, o ETL segue só com as novas. Para usar só as novas, apague `complemento` no settings.yaml. Ao reexportar do Aria, prefira os relatórios
-  completos (com início/categoria/status e "Todas Atividades no AL"): o loader já aceita esse formato.
+- Ao reexportar do Aria, prefira os relatórios completos (com início/categoria/status e "Todas Atividades no AL"):
+  o loader já aceita esse formato.
 
 ## Modelo de domínio
 
@@ -58,9 +54,9 @@ Desde 27/11/2026 as fontes principais são as exportações padrão do Aria, uma
   - `acumulado` = tempo desde `Importar TC e Fusao`
 - Ciclo → tratamento: primeira consulta `Início do Tratamento` após o fim do ciclo (até 120 dias).
 - Tarefas de Recepção e Simulação pertencem ao ciclo da **próxima** importação (exceto as concluídas até 7 dias depois
-  de uma importação sem outra nos 7 dias seguintes: em 2025 a Marcar Reserva era fechada depois da TC); demais tarefas anteriores à
-  primeira importação do paciente (sobras de ciclos de 2025) são descartadas.
-- Precedência (`activities.PREDECESSORES`, das telas de fluxo do Aria enviadas pelo Romulo em 16/11/2026):
+  de uma importação sem outra nos 7 dias seguintes: em parte dos dados a Marcar Reserva era fechada depois da TC);
+  demais tarefas anteriores à primeira importação do paciente (sobras de ciclos antigos) são descartadas.
+- Precedência (`activities.PREDECESSORES`, das telas de fluxo do Aria):
   cadastro (Confirmar Cadastro → Vincular Médico → Agendar Simulacao → Selecionar Fluxo → Marcar Reserva) →
   tomografia → `Importar TC e Fusao` → contornos (OAR → PTV no Eletivo; em paralelo nos demais) → Criar
   Diagnostico → Prescrição → Planejamento → Aprovação → Preparar a ficha → Revisão do Plano / Marcar Início →
@@ -89,11 +85,16 @@ src/rt_dash/
              telas.py (dados das telas de indicadores)
   viz/       theme.py (paleta + template Plotly "ghc"), figures.py (DataFrame → Figure),
              graficos.py (fábrica compartilhada: cada gráfico = lista de ≥ 3 Visualizacao)
-  app/       main.py (estado, navegação), visoes.py (visões e abas), blocos.py, components.py, context.py, pages/
-             telas/ (rota /telas/: estrutura.py declara tópicos/telas/peças, app.py monta e liga os callbacks)
-  assets/    bootstrap.min.css (local, CDN bloqueado), style.css; telas.css e telas.js só para /telas/
-config/      settings.yaml (caminhos, acelerador, corte dia/noite, metas, prazos)
-tests/       pytest com dados sintéticos
+  app/       telas/ (rota /telas/: estrutura.py declara tópicos/telas/peças, app.py monta e liga os callbacks,
+             dados.py e perguntas.py), main.py (painel clássico: estado, navegação), visoes.py, blocos.py,
+             components.py, context.py, carga.py, servidor.py, desktop.py, keepalive.py, pages/
+  assets/    bootstrap.min.css (local, CDN bloqueado), style.css, a11y.js; telas.* só para /telas/;
+             ampliado.css/js nas duas rotas; logo e icones/ (únicas imagens versionadas)
+config/      settings.yaml (caminhos, acelerador, corte dia/noite, metas, tolerâncias, prazos),
+             categorias_atividades.csv
+data/        tables/ (exportações do Aria, fora do Git), processed/ (cache parquet, fora do Git)
+scripts/     Abrir Dashboard.vbs, Lançar Dashboard.bat, Encerrar Painel.bat (sobem uma pasta até a raiz)
+tests/       pytest com dados sintéticos; perf/medir_carga.py
 ```
 
 Regras:
@@ -104,41 +105,64 @@ Regras:
 - Constantes de negócio (metas 80–85%, corte dia/noite 19h, 60 vagas/dia) ficam em `config/settings.yaml`.
 - Ao mudar colunas derivadas do `Dataset`, incremente `VERSAO_CACHE` em `data.py` (invalida o parquet).
 
-## Visões e abas implementadas
+## Painel de indicadores (rota /telas/, tela principal)
 
-Três **visões** (16/11/2026, pedido do Romulo), escolhidas no topo do menu lateral (`dcc.Dropdown(id="visao")`, salva
-no navegador): **Fluxo de valor** (por etapa do caminho do paciente: Painel do serviço, Entrada, Planejamento,
+Os lançadores abrem em `/telas/`. As telas ficam em `/telas/<id>` (segundo `Dash` no mesmo servidor Flask, criado em
+`criar_app` e guardado em `app.apps_vinculados`; o keepalive é injetado nos dois). Assets: o app clássico usa
+`assets_ignore=r"^telas"` e o das telas carrega só `telas.*`, `ampliado.*` e ícones.
+
+- Menu lateral = tópicos (`estrutura.TOPICOS`): Visão geral, Entrada e TC, Planejamento, Tratamento, Paciente, Dados,
+  Referência; submenu = telas do tópico, cada uma com valor do mês, situação e minigráfico.
+- Cada tela: 1 gráfico grande + leitura do indicador + 3 menores, **sem rolagem em 1366×768** (área útil ~1366×657;
+  confira com Playwright ao acrescentar controles). Só a tela aberta é desenhada (callback `desenhar` com 4 espaços
+  fixos `p, m0, m1, m2`); depois as do mesmo tópico e as demais.
+- Tela nova = `Tela(...)` em `estrutura.py`, com `Peca(titulo, info, gerar)`; `gerar(Estado) -> list[Visualizacao]`
+  chama uma função de `metrics/telas.py` e um construtor de `viz/graficos.py`.
+- **Fábrica compartilhada** `viz/graficos.py`: as telas mostram a visualização escolhida no ⇄ (servidor); o painel
+  clássico usa o mesmo construtor com `como_figura(grafico)` (1ª visualização + alternativas no ⇄ do navegador).
+- Filtro de meses no cabeçalho (`telas/app.faixa_meses`): período carregado e último registro, botões de ano e os 12
+  meses do ano em destaque (sem dados = apagado, mês parcial com *).
+- Filtro Tipo de fluxo (`activities.FLUXOS_FILTRO`: Eletivo, Prioridade, Urgência, Retomografado, Braquiterapia) vale
+  para sessões, cursos e tarefas e espera um instante antes de redesenhar.
+- Clique: `customdata` com mês ISO seleciona o mês; `"ciclo:<id>"` abre a Jornada do paciente daquele ciclo.
+- Tópico **Dados**: telas com as planilhas do Aria (anos unidos) numa grade AG Grid com filtro, ordenação e páginas que
+  se ajustam à altura. Modelo "infinite": o servidor devolve só a página pedida (`metrics/dados.py`, `pagina`);
+  colunas em `COLUNAS_TAREFAS`/`COLUNAS_SESSOES` (derivadas em itálico). Sem nome de paciente/oncologista e sem os
+  filtros do painel. Montagem e callback em `app/telas/dados.py`.
+- Menu ⚙ no rodapé com Reiniciar/Desligar (`app/servidor.py`, só localhost + cabeçalho `X-RT-Comando`). Serviço
+  "Backend Painel Radioterapia" (`servidor.NOME`); o servidor encerra sozinho após a última aba fechar (keepalive).
+  Assets JS/CSS mudam sem reiniciar; mudanças em Python exigem reiniciar o servidor.
+
+## Painel clássico (rota /)
+
+Mantido para análise exploratória, sem link no menu das telas. Três **visões** escolhidas no topo do menu lateral
+(`dcc.Dropdown(id="visao")`, salva no navegador): **Fluxo de valor** (Painel do serviço, Entrada, Planejamento,
 Tratamento, Jornada, Guia e Sobre), **Por atores** (pirâmide de indicadores/BSC: Estratégico · Direção, Tático ·
-Coordenação, Operacional · Fila/Atividades/Acelerador, Paciente · Assistência, Referência com fichas técnicas) e
-**Gestão mensal (PDCA)** (1. Como estamos?, 2. Onde está o problema?, 3. Por quê?, 4. O que fazer?, Guia e Sobre).
-Proposta: https://claude.ai/artifact/Jta7EurAfXquQCvRith2Go
+Coordenação, Operacional · Fila/Atividades/Acelerador, Paciente · Assistência, Referência) e **Gestão mensal (PDCA)**
+(1. Como estamos?, 2. Onde está o problema?, 3. Por quê?, 4. O que fazer?, Guia e Sobre).
 
 Arquitetura de blocos: `app/visoes.py` define cada aba como lista ordenada de blocos com largura (grade de 12 colunas;
 `h(...)` = título de seção; `("kpi", "onde"|"porque")` = blocos que dependem do indicador em análise, em
 `INVESTIGACAO`). `app/blocos.py` monta **todos** os blocos uma única vez (`bl-<nome>` dentro de `#grade-blocos`).
 `main.aba_ativa` manda a lista da aba para `plano-tela`, e `assets/visoes.js` mostra, esconde e reordena os blocos no
-DOM (a ordem do DOM acompanha a da tela). Assim um gráfico pode estar em várias abas sem duplicar ids nem callbacks.
-Mover gráfico de aba = editar só `visoes.py`. Bloco novo = acrescentar em `montar_blocos` e numa aba (o teste
-`test_visoes.py` exige que todo bloco esteja em alguma aba). Filtros e opções do menu de cada aba vêm dos blocos dela
-(`FILTROS_BLOCO`, `OPCOES_BLOCO`).
+DOM. Assim um gráfico pode estar em várias abas sem duplicar ids nem callbacks. Mover gráfico de aba = editar só
+`visoes.py`. Bloco novo = acrescentar em `montar_blocos` e numa aba (o teste `test_visoes.py` exige que todo bloco
+esteja em alguma aba). Filtros e opções de cada aba vêm dos blocos dela (`FILTROS_BLOCO`, `OPCOES_BLOCO`).
 
 Navegação: `dcc.Store(id="abas")` guarda a aba aberta; o único escritor é `main.definir_aba` (menu `nav-aba`, links
 `{"type": "ir-aba", "aba": <bloco ou aba>, "origem": ...}` e `destino`, escrito por `selecionar`). Um link aponta para
 um **bloco**: abre a aba da visão atual que o contém (`visoes.localizar`) e rola até ele; `origem` com `kpi=<chave>`
-troca o indicador em análise (`pdca-kpi`). Gestão: `pages/gestao.py` (cartões `{"type": "cartoes", "grupo"}`, cadeia
-com semáforos, desvios do mês, faixas de investigação, plano de ação 5W2H em `data/plano_acao.csv` via
-`io/plano_acao.py`); cálculos puros em `metrics/gestao.py` (`INDICADORES`, `SCORECARD`, `situacao_indicadores`,
-`desvios_do_mes`, `qualidade_dados`, plano).
+troca o indicador em análise (`pdca-kpi`). Gestão: `pages/gestao.py` (cartões, cadeia com semáforos, desvios do mês,
+faixas de investigação, plano de ação 5W2H em `data/plano_acao.csv` via `io/plano_acao.py`); cálculos puros em
+`metrics/gestao.py` (`INDICADORES`, `SCORECARD`, `situacao_indicadores`, `desvios_do_mes`, `qualidade_dados`, plano).
 
 Layout: menu lateral (`components.menu_lateral`, 260 px; recolhe para 64 px só com ícones via `assets/menu.js`;
-abaixo de 992 px vira gaveta). Linha da marca com logo, título e interruptor de alto contraste; linha "Visão"; abas da
-visão; seção "Filtros" com uma linha por controle (`components.linha_menu`) e os grupos de opções (`opc-mes`,
-`opc-atividades`, `opc-jornada`, `opc-pdca`). Regra (16/11): o menu cabe sem rolagem em 1366 × 768 (área útil
-~1366 × 657) em todas as abas; confira com Playwright ao acrescentar controles (um só seletor de unidade por tela).
-No topo do conteúdo: visão, título da aba, "Modo apresentação" (abas com scorecard ou cadeia), filtros ativos e
-seleção; abaixo, a pergunta da aba.
+abaixo de 992 px vira gaveta), cabendo sem rolagem em 1366 × 768 em todas as abas.
+
+## Gráficos
+
 Gráficos novos: cálculos em `metrics/fluxo.py`, figuras em `viz/novos.py`, callbacks em `app/pages/novos.py`.
-Cabeçalho de cada gráfico (ordem pedida pelo autor): ⓘ · título e subtítulo · índice 2/4 · ⇄ · expandir.
+Cabeçalho de cada gráfico: ⓘ · título e subtítulo · índice 2/4 · ⇄ · expandir.
 Ícones do Material Symbols (info_i, sync_alt, open_in_full, close_fullscreen) em `assets/icones/` como máscara CSS.
 ⓘ mostra cálculo (`app/ajuda.py`, `CALCULO`; séries `g-vg-*`/`g-ap-*` usam a `descricao` do registro), meta e
 tolerância (`METAS_GRAFICO`; tolerância = `TOLERANCIA_*` de `metrics/fluxo.py`, a mesma de `status_meta`).
@@ -147,40 +171,19 @@ pirulito/pontos/colunas, histograma/caixa/violino/acumulada, caixa/violino/caixa
 linhas, dispersão/densidade/contornos. Onde a conversão automática não serve (bullet, win/loss, waffle, Gantt,
 cascata, funil, comparação da Jornada), a figura leva alternativas prontas do servidor: `com_alternativas()` de
 `viz/alternativas.py` grava em `layout.meta` (`rt_nome`, `rt_alternativas`, `rt_auto=False` desliga as automáticas).
-Regra (docs do catálogo, seção 4.5): a visualização 1 é a de maior interatividade e todo gráfico tem ≥ 3 opções.
+Regra: a visualização 1 é a de maior interatividade e todo gráfico tem ≥ 3 opções.
 Figura nova do servidor volta à visualização 1. `SEM_ALTERNATIVAS` (`app/components.py`) está vazio; as sparklines
 estáticas da tabela de KPIs não têm ⇄.
 Expandir: o cartão vira sobreposição na largura da tela (Esc, fundo ou o botão recolhem).
-Metas em `config/settings.yaml` (06/11, revistas 27/11): acelerador 80–85%, tomógrafo 60–80% (30 vagas/semana), no prazo > 80%,
-mediana do ciclo < 10 dias, pacientes novos > 60, sessões > 800/mês, duração da sessão < 15 min; meta sem definição fica `null`.
-Tolerância ("atenção") por indicador na seção `tolerancias` (27/11): no prazo ≥ 60%, AL 60–90%, TC 50–90%, sessões ≥ 700; sem ela, 10% (limite) ou 5% (faixa).
-Proposta que originou esta versão: https://claude.ai/artifact/TySDdDuP9ec9phWBxk7VZs
 
-## Telas de indicadores (rota /telas/, 27/11/2026)
+## Metas e tolerâncias
 
-Pedido do Romulo: navegação nova **sem apagar a antiga**. O painel clássico continua em `/`; as telas ficam em
-`/telas/<id>` (segundo `Dash` no mesmo servidor Flask, criado em `criar_app` e guardado em `app.apps_vinculados`;
-o keepalive é injetado nos dois). Assets: o app clássico usa `assets_ignore=r"^telas"` e o das telas carrega só
-`telas.*` (e ícones). Protótipo aprovado: https://claude.ai/artifact/EUT4FfJ4wHrwbVDi5QpXZ4
-Filtro de meses no cabeçalho (`telas/app.faixa_meses`, 27/11): período carregado e último registro, botões de ano e
-os 12 meses do ano em destaque (sem dados = apagado, mês parcial com *).
+Em `config/settings.yaml`: acelerador 80–85%, tomógrafo 60–80% (30 vagas/semana), no prazo > 80%, mediana do ciclo
+< 10 dias, pacientes novos > 60, sessões > 800/mês, duração da sessão < 15 min; meta sem definição fica `null`.
+Tolerância ("atenção") por indicador na seção `tolerancias`: no prazo ≥ 60%, AL 60–90%, TC 50–90%, sessões ≥ 700;
+sem ela, 10% (limite único) ou 5% (faixa). "Metas cumpridas" conta dentro da meta + tolerância.
 
-- Menu lateral = tópicos (Visão geral, Entrada e TC, Planejamento, Tratamento, Paciente, Gestão mensal, Referência);
-  submenu = telas do tópico, cada uma com valor do mês, situação e minigráfico. 17 telas em `estrutura.TOPICOS`.
-- Cada tela: 1 gráfico grande + leitura do indicador + 3 menores, **sem rolagem em 1366×768**. Só a tela aberta é
-  desenhada (callback `desenhar` com 4 espaços fixos `p, m0, m1, m2`).
-- Tela nova = `Tela(...)` em `estrutura.py`, com `Peca(titulo, info, gerar)`; `gerar(Estado) -> list[Visualizacao]`
-  chama uma função de `metrics/telas.py` e um construtor de `viz/graficos.py`.
-- **Fábrica compartilhada** `viz/graficos.py`: as telas mostram a visualização escolhida no ⇄ (servidor); o painel
-  clássico pode usar o mesmo construtor com `como_figura(grafico)` (1ª visualização + alternativas no ⇄ do navegador).
-- Clique: `customdata` com mês ISO seleciona o mês; `"ciclo:<id>"` abre a Jornada do paciente daquele ciclo.
-- Tópico **Dados** (27/11, pedido do Romulo): telas "Tarefas concluídas e data de vencimento" e "Tempo de aguardo de
-  RT com duração tratamento" (`especial="dados"`) mostram as planilhas do Aria (2025+2026 unidas) numa grade AG Grid
-  com filtro, ordenação e páginas que se ajustam à altura (sem rolagem). Modelo "infinite": o servidor devolve só a
-  página pedida (`metrics/dados.py`, `pagina`); colunas em `COLUNAS_TAREFAS`/`COLUNAS_SESSOES` (derivadas em itálico).
-  Sem nome de paciente/oncologista (o ETL não lê) e sem os filtros do painel. Montagem e callback em `app/telas/dados.py`.
-
-## Desempenho (27/11/2026)
+## Desempenho
 
 Medição: `python tests/perf/medir_carga.py` com o dashboard rodando (`pip install -e ".[perf]"` e
 `python -m playwright install chromium` uma vez; `--cpu-lento 4` simula um computador mais lento). Orçamento: primeira
@@ -209,20 +212,29 @@ Regras para não perder o ganho:
 
 ## Acessibilidade (WCAG 2.2 AA / EN 301 549)
 
+Contextos atendidos: baixa visão, percepção de cores, leitor de tela, teclado, sensibilidade a movimento e notebook
+(1366 × 768 sem rolagem).
+
+- **Modo ampliado** (`assets/ampliado.js` + `ampliado.css`, nas duas rotas): ícone de acessibilidade ao lado do logo
+  (`components.botao_acessibilidade()`) ou Alt+Shift+A; painel com "Texto e gráficos maiores", "Alto contraste" (só no
+  clássico) e "Menos movimento"; estado em localStorage ou `?ampliado=1`. Texto × 1,4 (mín. 15 px), alvos de 44 px,
+  linhas ≥ 4 px e marcadores ≥ 12 px via `Plotly.react` com a figura original guardada. Nas telas mostra **uma peça
+  por vez** (`t-amp-nav`, `t-amp-abas`, setas ← →) para manter a regra sem rolagem. Regra nova com font-size em
+  telas.css/style.css → acrescente a versão ampliada em `ampliado.css`. Gráfico desenhado escondido precisa
+  `Plotly.relayout(g, {autosize: true})`.
 - `components.grafico()` envolve cada gráfico em `<figure>` com resumo visível e "Ver dados em tabela";
   `assets/a11y.js` gera o resumo e a tabela a partir dos dados desenhados (não escreva alt text à mão).
-- Interruptor "Alto contraste" (linha da marca, no topo do menu lateral, salvo no navegador): `a11y.js` troca as cores pelo mapa
-  `ALTO_CONTRASTE` de `viz/theme.py` e acrescenta hachura, traço e símbolo por série. Cor nova em gráfico →
-  acrescente o par em `ALTO_CONTRASTE` (contraste ≥ 4,5:1 com branco).
+- Alto contraste (painel clássico): `a11y.js` troca as cores pelo mapa `ALTO_CONTRASTE` de `viz/theme.py` e
+  acrescenta hachura, traço e símbolo por série. Cor nova em gráfico → acrescente o par em `ALTO_CONTRASTE`
+  (contraste ≥ 4,5:1 com branco).
 - Situação frente à meta sempre com ícone + palavra (`components.status_badge`, `metrics.fluxo.status_meta`).
-- `lang="pt-BR"`, link "Pular para o conteúdo", foco visível de 3 px, abas no menu lateral (botões com `aria-current="page"` na aba aberta), "Mês em destaque"
-  equivalente ao clique no gráfico, região `aria-live` com a seleção.
+- `lang="pt-BR"`, link "Pular para o conteúdo", foco visível de 3 px, `aria-current="page"` no item aberto, `aria-label`
+  nos controles, "Mês em destaque" equivalente ao clique no gráfico, região `aria-live` com a seleção.
 
 ## Paleta
 
 - Moldura GHC: `#004231` (verde escuro), `#006E77` (petróleo), `#7ABBB1` (verde-água), fundo `#F4F6F6`.
-- Referências de cor em `Material Referência/Cores - *.jpeg` (acessíveis, complementares, contraste, gradiente),
-  definidas em `viz/theme.py` como `PALETA_ACESSIVEIS`, `PALETA_COMPLEMENTARES`, `PALETA_CONTRASTE`,
+- Paletas de referência em `viz/theme.py`: `PALETA_ACESSIVEIS`, `PALETA_COMPLEMENTARES`, `PALETA_CONTRASTE`,
   `PALETA_GRADIENTE` (e `PALETA_CATEGORICA` para séries sem cor fixa).
 - Tipo de fluxo: Eletivo `#038C8C`, Prioridade `#C2AA61`, Urgência `#8C3603`,
   Braquiterapia `#180042`, Retomografado `#61C2AA`. Dia `#04BABA` (clara) / Noite `#014040` (escura), do gradiente.
@@ -232,23 +244,26 @@ Regras para não perder o ganho:
 
 ## Stack e comandos
 
-Python 3.10+, pandas, plotly, dash, dash-bootstrap-components, dash-ag-grid, pyarrow, pyyaml,
-pytest, ruff.
+Python 3.10+, pandas, plotly, dash, dash-bootstrap-components, dash-ag-grid, pyarrow, pyyaml, pytest, ruff.
 
 ```bash
 pip install -e ".[dev]"
 python -m rt_dash.etl          # opcional: gera data/processed/*.parquet
-python -m rt_dash.app          # sobe o dashboard (ou: rt-dash); abre em /telas/ (lançadores), painel clássico em /
+python -m rt_dash.app          # sobe o dashboard (ou: rt-dash); telas em /telas/, painel clássico em /
 pytest -q && ruff check .
 ```
+
+No Windows: `scripts/Abrir Dashboard.vbs` (sem console; cria a `.venv` na primeira vez), `scripts/Lançar
+Dashboard.bat` (com console) e `scripts/Encerrar Painel.bat`.
 
 ## Convenções
 
 - Código, nomes e textos da interface em português; nomes de variáveis em snake_case sem acento.
 - Tempos internos em minutos; exibir em horas ou dias úteis conforme seletor.
 - Datas sempre `datetime64`; mês de referência = mês do término da atividade.
-- O autor versiona manualmente: **não fazer commits** sem pedido explícito.
-- Material de referência (aulas de DataViz, Dash, cores, composição) em `Material Referência/`.
+- Commits só com pedido explícito do autor; o push é feito por ele.
+- Repositório público: PDFs, imagens (exceto `src/rt_dash/assets/`), `.txt`, planilhas e pacotes ficam fora do Git.
+- Sem datas de solicitação ou histórico de pedidos neste arquivo: registre só regras e decisões vigentes.
 
 ## Perguntas em aberto
 

@@ -11,7 +11,7 @@ dados:
     - "data/tables/Tempo de aguardo de RT com duração tratamento - 2025.xlsx"
     - "data/tables/Tempo de aguardo de RT com duração tratamento - 2026.xlsx"
   # Exportações detalhadas opcionais que completam as principais (início, status, canceladas, Início/Alta).
-  # Desde 27/11/2026 não são usadas. Formato: complemento: {tarefas: "arquivo.xlsx", consultas: "arquivo.xlsx"}
+  # Hoje não são usadas. Formato: complemento: {tarefas: "arquivo.xlsx", consultas: "arquivo.xlsx"}
   complemento: {}
   # Categoria (etapa) de cada atividade: as planilhas novas de tarefas não trazem essa coluna.
   categorias: "config/categorias_atividades.csv"
@@ -32,14 +32,14 @@ acelerador:
     - {inicio: "10:00", fim: "11:00", vaga_minutos: 20}
     - {inicio: "15:00", fim: "16:00", vaga_minutos: 20}
 
-# Tomógrafo de planejamento: vagas por semana (Romulo, 06/11/2026).
+# Tomógrafo de planejamento: vagas por semana.
 tomografo:
   vagas_por_semana: 30
 
 metas:
-  # Ocupação do acelerador: entre 80% e 85% (tolerância de 60% a 90%, Romulo 27/11/2026).
+  # Ocupação do acelerador: entre 80% e 85% (tolerância de 60% a 90%).
   ocupacao_acelerador: [0.80, 0.85]
-  # Ocupação do tomógrafo: entre 60% e 80% (Romulo, 06/11/2026).
+  # Ocupação do tomógrafo: entre 60% e 80%.
   # Taxa = exames do mês ÷ (vagas_tomografo_semana × semanas do mês).
   ocupacao_tomografo: [0.60, 0.80]
   # Prazo (dias úteis) por tipo de fluxo, como configurado no Aria.
@@ -50,19 +50,18 @@ metas:
   # Metas sem definição ficam null (o painel mostra "Sem meta definida").
   # Pacientes novos (que iniciaram tratamento) por mês: a meta é ficar ACIMA deste número.
   pacientes_novos_mes: 60
-  # Tarefas de planejamento no prazo: ACIMA de 80%, estrito (Romulo, 27/11/2026; antes 90%).
+  # Tarefas de planejamento no prazo: ACIMA de 80%, estrito.
   pct_no_prazo: [0.80, 1.0]
-  # Sessões de radioterapia (dia + noite) por mês: ACIMA deste número (Romulo, 27/11/2026; antes 850).
+  # Sessões de radioterapia (dia + noite) por mês: ACIMA deste número.
   sessoes_mes: 800
-  # Tempo médio de duração das sessões: ABAIXO de 15 min, estrito (Romulo, 06/11/2026).
+  # Tempo médio de duração das sessões: ABAIXO de 15 min, estrito.
   duracao_sessao_min: 15
-  # Mediana da duração do ciclo: ABAIXO de 10 dias, estrito (definida pelo Romulo em 06/11/2026).
+  # Mediana da duração do ciclo: ABAIXO de 10 dias, estrito.
   lead_time_mediana_dias: 10
 
 # Tolerância: a zona de “atenção” (perto do limite) entre a meta e “fora da meta”, por indicador da seção metas.
 # Faixa: [mínimo, máximo] aceitável; limite único: o valor a partir do qual vira “fora”.
 # Indicador sem tolerância aqui usa a padrão: 10% além do limite único ou 5% além da faixa.
-# Valores definidos pelo Romulo em 27/11/2026.
 tolerancias:
   pct_no_prazo: 0.60
   ocupacao_acelerador: [0.60, 0.90]
