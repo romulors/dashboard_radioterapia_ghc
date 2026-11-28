@@ -367,15 +367,43 @@ def _especial(tipo: str, st: Settings) -> list:
             className="t-cartao t-texto",
             children=[
                 html.H3("Autoria"),
-                html.P(
-                    "Trabalho da disciplina de mestrado do Programa de Pós-Graduação em Tecnologia da Informação e "
-                    "Gestão em Saúde (PPG TIG Saúde), sob orientação da Profa. Dra. Isabel Cristina Siqueira da Silva."
+                html.Ul(
+                    [
+                        html.Li([html.Strong("Curso: "), "Visualização de Dados"]),
+                        html.Li(
+                            [
+                                html.Strong("Programa: "),
+                                "Pós-Graduação em Tecnologia da Informação e Gestão em Saúde (PPG TIG Saúde)",
+                            ]
+                        ),
+                        html.Li([html.Strong("Professora: "), "Profa. Dra. Isabel Cristina Siqueira da Silva"]),
+                        html.Li([html.Strong("Mestrando: "), "Romulo Rocha Santos"]),
+                        html.Li("Novembro de 2026"),
+                    ]
                 ),
-                html.P("Desenvolvido pelo mestrando Romulo Rocha Santos em novembro de 2026."),
                 html.H3("Acessibilidade"),
                 html.P(
-                    "Situação sempre com ícone e palavra, foco visível, idioma declarado e tabela como forma "
-                    "alternativa de todo gráfico (⇄)."
+                    "O painel foi pensado para vários contextos de uso, seguindo a WCAG 2.2 e a norma europeia "
+                    "EN 301 549:"
+                ),
+                html.Ul(
+                    [
+                        html.Li(
+                            "Baixa visão: o ícone de acessibilidade (ou Alt+Shift+A) liga o modo ampliado, com texto "
+                            "e gráficos maiores e uma peça por vez na tela."
+                        ),
+                        html.Li(
+                            "Percepção de cores: a situação nunca depende só da cor, sempre vem com ícone e palavra, "
+                            "e o contraste das cores foi medido."
+                        ),
+                        html.Li(
+                            "Leitor de tela: rótulos nos controles, idioma declarado e tabela como forma alternativa "
+                            "de todo gráfico (⇄)."
+                        ),
+                        html.Li("Teclado: foco visível em todos os controles e Esc para fechar painéis."),
+                        html.Li("Sensibilidade a movimento: a opção “Menos movimento” desliga as animações."),
+                        html.Li("Notebook: cada tela cabe em 1366×768 sem rolagem."),
+                    ]
                 ),
             ],
         ),
