@@ -1,7 +1,7 @@
 """Abre o dashboard como um aplicativo de área de trabalho: sem janela de console e com fim automático.
 
 Uso (Windows, sem console):  .venv\\Scripts\\pythonw.exe -m rt_dash.app.desktop
-Ou com dois cliques em "Abrir Dashboard.vbs", na raiz do projeto.
+Ou com dois cliques em "Abrir Dashboard.vbs", na pasta scripts/.
 
 - Carrega os dados, sobe o servidor e abre o navegador quando ele estiver pronto.
 - Liga o keep-alive (``keepalive.py``): o servidor se encerra sozinho quando nenhuma aba do

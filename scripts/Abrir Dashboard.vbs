@@ -10,7 +10,8 @@ Dim fso, shell, pasta, pythonw, python, base, cmd, codigo
 
 Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
-pasta = fso.GetParentFolderName(WScript.ScriptFullName)
+' O script fica em scripts\; a raiz do projeto e a pasta de cima.
+pasta = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))
 shell.CurrentDirectory = pasta
 pythonw = pasta & "\.venv\Scripts\pythonw.exe"
 python = pasta & "\.venv\Scripts\python.exe"

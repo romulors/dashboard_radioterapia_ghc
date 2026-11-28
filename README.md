@@ -23,9 +23,9 @@ python -m rt_dash.app     # sobe o dashboard; telas em http://127.0.0.1:8050/tel
 ```
 
 No Windows também dá para abrir o painel como aplicativo, sem janela de console: dê dois cliques em
-`Abrir Dashboard.vbs`, que roda `pythonw -m rt_dash.app.desktop`. O navegador abre sozinho. O servidor se encerra
+`scripts/Abrir Dashboard.vbs`, que roda `pythonw -m rt_dash.app.desktop`. O navegador abre sozinho. O servidor se encerra
 pouco depois de a última aba do painel ser fechada. O log fica em `%LOCALAPPDATA%\rt-dash\dashboard.log`.
-`Lançar Dashboard.bat` continua disponível como modo com console.
+`scripts/Lançar Dashboard.bat` continua disponível como modo com console.
 
 Na primeira execução o app monta o cache sozinho. O cache é refeito quando as planilhas mudam.
 
